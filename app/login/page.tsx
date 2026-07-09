@@ -1,0 +1,152 @@
+'use client';
+
+import { Suspense, useState } from 'react';
+import { signIn } from 'next-auth/react';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    const res = await signIn('credentials', {
+      userId,
+      password,
+      redirect: false,
+    });
+
+    setLoading(false);
+
+    if (res?.error) {
+      setError('Invalid user ID or password.');
+      return;
+    }
+
+    router.push(params.get('callbackUrl') || '/dashboard');
+  }
+
+  return (
+    <div className="min-h-screen grid lg:grid-cols-2">
+      {/* Brand side */}
+      <div className="hidden lg:flex flex-col justify-between bg-ink-950 text-ink-50 p-12 relative overflow-hidden">
+        <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-stamp-500/20 blur-3xl" />
+        <div className="absolute -left-16 bottom-0 w-72 h-72 rounded-full bg-stamp-500/10 blur-3xl" />
+
+        <div className="relative z-10">
+          <div className="flex items-center gap-2 text-stamp-400">
+            <StampMark />
+            <span className="font-mono text-xs tracking-[0.25em] uppercase">dcolar</span>
+          </div>
+        </div>
+
+        <div className="relative z-10 max-w-md">
+          <h1 className="text-4xl leading-tight font-semibold text-white">
+            Every stamp,
+            <br />
+            every branch,
+            <br />
+            <span className="text-stamp-400">one console.</span>
+          </h1>
+          <p className="mt-4 text-ink-300 text-sm leading-relaxed">
+            Manage merchants, branches, loyalty cards and gift redemptions across
+            the dcolar network from a single place.
+          </p>
+        </div>
+
+        <div className="relative z-10 text-ink-500 text-xs font-mono">
+          Merchant Console
+        </div>
+      </div>
+
+      {/* Form side */}
+      <div className="flex items-center justify-center p-8">
+        <div className="w-full max-w-sm">
+          <div className="lg:hidden flex items-center gap-2 text-stamp-500 mb-8">
+            <StampMark />
+            <span className="font-mono text-xs tracking-[0.25em] uppercase text-ink-500">
+              dcolar
+            </span>
+          </div>
+
+          <h2 className="text-2xl font-semibold text-ink-900">Sign in</h2>
+          <p className="text-sm text-ink-500 mt-1 mb-8">
+            Use your dcolar staff user ID and password.
+          </p>
+
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <label className="label" htmlFor="userId">
+                User ID
+              </label>
+              <input
+                id="userId"
+                className="input"
+                autoComplete="username"
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                placeholder="e.g. 09263176659"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="label" htmlFor="password">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            {error && (
+              <div className="text-sm text-danger bg-danger/10 rounded-lg px-3 py-2">
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={loading} className="btn-accent w-full">
+              {loading ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+
+          <p className="text-xs text-ink-400 mt-8">
+            Access is limited to merchant &amp; staff accounts (owner / tenant
+            roles). Mobile-app customer accounts cannot sign in here.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StampMark() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+      <circle cx="14" cy="14" r="4.5" fill="currentColor" />
+    </svg>
+  );
+}

@@ -1,0 +1,228 @@
+// Prisma schema reverse-engineered from dcolar_db_backup_20260617.sql
+// Table/column names are mapped 1:1 to the real Postgres schema so this
+// works directly against the existing "dcolar" database (no migration needed).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BusinessCategory {
+  id   Int    @id @default(autoincrement())
+  name String @db.VarChar(255)
+
+  tenants Tenant[]
+
+  @@map("business_category")
+}
+
+model Tenant {
+  id                 Int       @id @default(autoincrement())
+  tenantId           String    @map("tenant_id") @db.VarChar(100)
+  tenantName         String    @map("tenant_name") @db.VarChar(255)
+  information        String?
+  tenantPh           String    @map("tenant_ph") @db.VarChar(50)
+  businessCategoryId Int       @map("business_category_id")
+  templateId         String    @map("template_id") @db.VarChar(255)
+  oneStampValue      Int       @map("one_stamp_value")
+  cardTemplateFront  String    @map("card_template_front") @db.VarChar(255)
+  cardTemplateBg     String    @map("card_template_bg") @db.VarChar(255)
+  stampPath          String    @map("stamp_path") @db.VarChar(255)
+  createdAt          DateTime? @map("created_at")
+  endDate            DateTime? @map("end_date")
+  deleteFlag         Int?      @map("delete_flag")
+  tenantImage        String?   @map("tenant_image") @db.VarChar(255)
+  cardExpiredMonths  Int?      @map("card_expired_months")
+  cardExpiredType    String?   @map("card_expired_type") @db.VarChar(255)
+  facebookUrl        String?   @map("facebook_url")
+  tiktokUrl          String?   @map("tiktok_url")
+
+  businessCategory BusinessCategory @relation(fields: [businessCategoryId], references: [id])
+
+  @@map("tenant")
+}
+
+model TenantAddress {
+  id            Int       @id @default(autoincrement())
+  tenantId      String    @map("tenant_id") @db.VarChar(100)
+  branchName    String    @map("branch_name") @db.VarChar(255)
+  branchPhone   String?   @map("branch_phone") @db.VarChar(50)
+  branchAddress String?   @map("branch_address") @db.VarChar(255)
+  latitude      String?   @db.VarChar(50)
+  longitude     String?   @db.VarChar(50)
+  createdAt     DateTime? @map("created_at")
+  deleteFlag    Int?      @map("delete_flag")
+
+  @@map("tenant_address")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  language     String?   @default("eng") @db.VarChar(10)
+  role         String    @db.VarChar(50)
+  userId       String    @unique @map("user_id") @db.VarChar(100)
+  dateOfBirth  DateTime  @map("date_of_birth") @db.Date
+  gender       String?   @db.VarChar(10)
+  isLock       Boolean?  @map("is_lock")
+  region       String?   @db.VarChar(100)
+  image        String?   @db.VarChar(255)
+  registerDate DateTime? @map("register_date")
+  updateDate   DateTime? @map("update_date")
+  deleteFlag   Int?      @map("delete_flag")
+
+  @@map("user")
+}
+
+model UserDevice {
+  id       Int      @id @default(autoincrement())
+  userId   String   @map("user_id") @db.VarChar(100)
+  fcmToken String   @map("fcm_token") @db.VarChar(255)
+  isActive Boolean  @map("is_active")
+  createAt DateTime @map("create_at")
+  updateAt DateTime @map("update_at")
+
+  @@map("user_device")
+}
+
+model UserTenant {
+  userId   String    @map("user_id") @db.VarChar(100)
+  tenantId String    @map("tenant_id") @db.VarChar(100)
+  joinDate DateTime? @map("join_date")
+
+  @@id([userId, tenantId])
+  @@map("user_tenant")
+}
+
+model Lock {
+  lockId     Int       @id @default(autoincrement()) @map("lock_id")
+  userId     String    @map("user_id") @db.VarChar(100)
+  lockDate   DateTime? @map("lock_date")
+  deleteDate DateTime? @map("delete_date")
+  createdAt  DateTime? @map("created_at")
+
+  @@map("lock")
+}
+
+model Card {
+  id            Int       @id @default(autoincrement())
+  tenantId      String    @map("tenant_id") @db.VarChar(100)
+  userId        String    @map("user_id") @db.VarChar(100)
+  templateId    String    @map("template_id") @db.VarChar(255)
+  stampCount    Int?      @default(0) @map("stamp_count")
+  stampRequire  Int       @map("stamp_require")
+  cardStatusId  Int       @map("card_status_id")
+  createdAt     DateTime? @map("created_at")
+  updateDate    DateTime? @map("update_date")
+  expireDate    DateTime? @map("expire_date")
+  cardId        String?   @map("card_id") @db.VarChar(255)
+
+  @@map("card")
+}
+
+/// status values seen in data: ACTIVE, FULL, USED, EXPIRED
+model CardStatusMaster {
+  id     Int    @id @default(autoincrement())
+  status String @db.VarChar(25)
+
+  @@map("card_status_master")
+}
+
+model CardTemplateMaster {
+  id         Int       @id @default(autoincrement())
+  stampCount Int       @map("stamp_count")
+  path       String    @db.VarChar(255)
+  createdAt  DateTime? @map("created_at")
+  stampXY    String    @map("stamp_x_y")
+  templateId String?   @map("template_id") @db.VarChar(255)
+
+  @@map("card_template_master")
+}
+
+model Gift {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(255)
+  description String
+  tenantId    String    @map("tenant_id") @db.VarChar(100)
+  requireCard Int       @map("require_card")
+  giftImage   String    @map("gift_image") @db.VarChar(255)
+  giftStatus  String    @map("gift_status") @db.VarChar(15)
+  createdAt   DateTime? @map("created_at")
+  giftId      String?   @map("gift_id") @db.VarChar(100)
+
+  @@map("gift")
+}
+
+model GiftRedeemHistory {
+  id              Int       @id @default(autoincrement())
+  userId          String    @map("user_id") @db.VarChar(100)
+  tenantId        String    @map("tenant_id") @db.VarChar(100)
+  giftId          String    @map("gift_id") @db.VarChar(100)
+  redeemDatetime  DateTime? @map("redeem_datetime")
+  slipId          String?   @map("slip_id") @db.VarChar(100)
+
+  @@map("gift_redeem_history")
+}
+
+model Stamp {
+  id         Int       @id @default(autoincrement())
+  userId     String    @map("user_id") @db.VarChar(100)
+  tenantId   String    @map("tenant_id") @db.VarChar(100)
+  stampCount Int?      @default(1) @map("stamp_count")
+  stampAt    DateTime? @map("stamp_at")
+  slipId     String    @map("slip_id") @db.VarChar(100)
+
+  @@map("stamp")
+}
+
+model NewsFeed {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  image       String    @db.VarChar(255)
+  body        String
+  url         String?   @db.VarChar(255)
+  tenantId    String?   @map("tenant_id") @db.VarChar(255)
+  isBanner    Boolean?  @map("is_banner")
+  createAt    DateTime? @map("create_at")
+  displayDate DateTime? @map("display_date")
+  deleteFlag  Int?      @map("delete_flag")
+  endDate     DateTime? @map("end_date")
+
+  @@map("news_feed")
+}
+
+model NotiTemplate {
+  id             Int       @id @default(autoincrement())
+  templateId     String    @map("template_id") @db.VarChar(255)
+  userId         String[]  @map("user_id")
+  templateName   String    @map("template_name") @db.VarChar(255)
+  templateBody   String    @map("template_body")
+  createAt       DateTime  @map("create_at")
+  notifiedDate   DateTime? @map("notified_date")
+  startDate      DateTime? @map("start_date")
+  endDate        DateTime? @map("end_date")
+  isEveryone     Boolean?  @map("is_everyone")
+  isPush         Boolean?  @map("is_push")
+  isApplication  Boolean?  @map("is_application")
+  deleteFlag     Int?      @map("delete_flag")
+
+  @@map("noti_template")
+}
+
+model NoticeHistory {
+  id            BigInt    @id @default(autoincrement())
+  templateId    String?   @map("template_id") @db.VarChar(255)
+  userIds       String[]  @map("user_ids")
+  title         String?   @db.VarChar(255)
+  content       String?
+  startDate     DateTime? @map("start_date")
+  endDate       DateTime? @map("end_date")
+  notifiedDate  DateTime  @map("notified_date")
+
+  @@map("notice_history")
+}

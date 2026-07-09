@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1, h2, h3 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-ink-100 rounded-xl2 shadow-card;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-ink-900 text-white hover:bg-ink-800;
+  }
+  .btn-accent {
+    @apply btn bg-stamp-500 text-white hover:bg-stamp-600;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-ink-600 hover:bg-ink-100;
+  }
+  .btn-danger {
+    @apply btn bg-danger/10 text-danger hover:bg-danger/20;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-stamp-400 focus:border-transparent;
+  }
+  .label {
+    @apply block text-xs font-medium uppercase tracking-wide text-ink-500 mb-1.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  .badge-ok { @apply badge bg-ok/10 text-ok; }
+  .badge-warn { @apply badge bg-warn/10 text-warn; }
+  .badge-danger { @apply badge bg-danger/10 text-danger; }
+  .badge-muted { @apply badge bg-ink-100 text-ink-500; }
+
+  .table-shell {
+    @apply w-full text-sm;
+  }
+  .table-shell th {
+    @apply text-left text-xs uppercase tracking-wide text-ink-400 font-medium px-4 py-3 border-b border-ink-100;
+  }
+  .table-shell td {
+    @apply px-4 py-3 border-b border-ink-50 text-ink-800;
+  }
+  .table-shell tr:hover td {
+    @apply bg-ink-50/60;
+  }
+}
