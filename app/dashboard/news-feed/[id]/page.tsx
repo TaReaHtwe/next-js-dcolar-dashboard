@@ -16,12 +16,19 @@ export default async function NewsFeedDetailPage({ params }: { params: { id: str
   const post = await prisma.newsFeed.findUnique({ where: { id } });
   if (!post) notFound();
 
+  const tenants = await prisma.tenant.findMany({
+    where: { deleteFlag: { not: 1 } },
+    orderBy: { tenantName: 'asc' },
+    select: { tenantId: true, tenantName: true },
+  });
+
   return (
     <div>
       <Topbar title={post.title} subtitle={`Post #${post.id}`} />
       <div className="p-6 lg:p-8 max-w-2xl space-y-6">
         <NewsFeedForm
           action={updateNewsFeed.bind(null, id)}
+          tenants={tenants}
           initial={{
             title: post.title,
             image: post.image,

@@ -18,10 +18,12 @@ const initialState: NewsFeedFormState = { ok: false };
 
 export default function NewsFeedForm({
   action,
+  tenants = [],
   initial,
   submitLabel = 'Save',
 }: {
   action: (prevState: NewsFeedFormState, formData: FormData) => Promise<NewsFeedFormState>;
+  tenants?: { tenantId: string; tenantName: string }[];
   initial?: Partial<NewsFeedInitial>;
   submitLabel?: string;
 }) {
@@ -53,8 +55,15 @@ export default function NewsFeedForm({
           <input name="url" defaultValue={initial?.url ?? ''} className="input" />
         </Field>
 
-        <Field label="Tenant ID" error={err('tenantId')} hint="Optional, leave blank for all tenants">
-          <input name="tenantId" defaultValue={initial?.tenantId ?? ''} className="input" />
+        <Field label="Tenant" error={err('tenantId')} hint="Optional, leave blank for all tenants">
+          <select name="tenantId" defaultValue={initial?.tenantId ?? ''} className="input">
+            <option value="">All tenants</option>
+            {tenants.map((tenant) => (
+              <option key={tenant.tenantId} value={tenant.tenantId}>
+                {tenant.tenantName} ({tenant.tenantId})
+              </option>
+            ))}
+          </select>
         </Field>
 
         <Field label="Banner" error={err('isBanner')}>
