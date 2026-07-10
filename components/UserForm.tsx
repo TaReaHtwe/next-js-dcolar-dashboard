@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import type { UserFormState } from '@/actions/users';
 
@@ -7,6 +8,7 @@ type UserInitial = {
   username: string;
   userId: string;
   role: string;
+  tenantId?: string | null;
   dateOfBirth: string;
   gender: string | null;
   region: string | null;
@@ -19,19 +21,23 @@ const initialState: UserFormState = { ok: false };
 
 export default function UserForm({
   action,
+  tenants = [],
   initial,
   submitLabel = 'Save',
   isEdit = false,
   readOnly = false,
 }: {
   action: (prevState: UserFormState, formData: FormData) => Promise<UserFormState>;
+  tenants?: { tenantId: string; tenantName: string }[];
   initial?: Partial<UserInitial>;
   submitLabel?: string;
   isEdit?: boolean;
   readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
+  const [role, setRole] = useState(initial?.role ?? 'client');
   const err = (field: string) => state.errors?.[field]?.[0];
+  const showTenantPicker = role === 'tenant';
 
   return (
     <form action={formAction} className="space-y-6">
@@ -54,12 +60,33 @@ export default function UserForm({
           <input name="userId" defaultValue={initial?.userId} className="input font-mono" required />
         </Field>
         <Field label="Role" error={err('role')}>
-          <select name="role" defaultValue={initial?.role ?? 'client'} className="input" required>
+          <select
+            name="role"
+            defaultValue={initial?.role ?? 'client'}
+            className="input"
+            required
+            onChange={(e) => setRole(e.target.value)}
+          >
             <option value="client">client (mobile app customer)</option>
             <option value="owner">owner (Admin — full dashboard access)</option>
             <option value="tenant">tenant (merchant staff — restricted, report-only access)</option>
           </select>
         </Field>
+        {showTenantPicker && (
+          <Field label="Tenant" error={err('tenantId')}>
+            <select name="tenantId" defaultValue={initial?.tenantId ?? ''} className="input" required>
+              <option value="" disabled>
+                Select a tenant…
+              </option>
+              {tenants.map((tenant) => (
+                <option key={tenant.tenantId} value={tenant.tenantId}>
+                  {tenant.tenantName} ({tenant.tenantId})
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
         <Field label="Date of birth" error={err('dateOfBirth')}>
           <input
             type="date"

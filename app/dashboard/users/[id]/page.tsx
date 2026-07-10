@@ -35,7 +35,7 @@ export default async function UserDetailPage({ params }: { params: { id: string 
     ? { userId: user.userId }
     : { userId: user.userId, tenantId: sessionUser.tenantId! };
 
-  const [cardCount, tenantMemberships, recentActivity] = await Promise.all([
+  const [cardCount, tenantMemberships, recentActivity, tenantMembership] = await Promise.all([
     prisma.card.count({ where: cardWhere }),
     isOwner ? prisma.userTenant.count({ where: { userId: user.userId } }) : Promise.resolve(null),
     prisma.stamp.findMany({
@@ -43,7 +43,17 @@ export default async function UserDetailPage({ params }: { params: { id: string 
       orderBy: { id: 'desc' },
       take: 10,
     }),
+    prisma.userTenant.findFirst({
+      where: { userId: user.userId },
+      select: { tenantId: true },
+    }),
   ]);
+
+  const tenants = await prisma.tenant.findMany({
+    where: { deleteFlag: { not: 1 } },
+    orderBy: { tenantName: 'asc' },
+    select: { tenantId: true, tenantName: true },
+  });
 
   return (
     <div>
@@ -61,12 +71,14 @@ export default async function UserDetailPage({ params }: { params: { id: string 
 
         <UserForm
           action={updateUser.bind(null, id)}
+          tenants={tenants}
           isEdit
           readOnly={!isOwner}
           initial={{
             username: user.username,
             userId: user.userId,
             role: user.role,
+            tenantId: tenantMembership?.tenantId,
             dateOfBirth: user.dateOfBirth.toISOString(),
             gender: user.gender,
             region: user.region,

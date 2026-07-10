@@ -1,9 +1,11 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import type { TenantFormState } from '@/actions/tenants';
 
 type Category = { id: number; name: string };
+type TemplateOption = { templateId: string | null; stampCount: number | null };
 type TenantInitial = {
   tenantId: string;
   tenantName: string;
@@ -28,18 +30,28 @@ const initialState: TenantFormState = { ok: false };
 export default function TenantForm({
   action,
   categories,
+  templates = [],
   initial,
   submitLabel = 'Save',
   readOnly = false,
 }: {
   action: (prevState: TenantFormState, formData: FormData) => Promise<TenantFormState>;
   categories: Category[];
+  templates?: TemplateOption[];
   initial?: Partial<TenantInitial>;
   submitLabel?: string;
   readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(initial?.templateId ?? '');
   const err = (field: string) => state.errors?.[field]?.[0];
+
+  const selectedTemplate = useMemo(
+    () => templates.find((template) => template.templateId === selectedTemplateId),
+    [selectedTemplateId, templates]
+  );
+
+  const stampCountValue = selectedTemplate?.stampCount ?? initial?.oneStampValue ?? 0;
 
   return (
     <form action={formAction} className="space-y-8">
@@ -89,16 +101,31 @@ export default function TenantForm({
 
       <Section title="Loyalty card setup">
         <Field label="Card template ID" error={err('templateId')}>
-          <input name="templateId" defaultValue={initial?.templateId} className="input font-mono" required />
+          <select
+            name="templateId"
+            defaultValue={initial?.templateId ?? ''}
+            className="input"
+            required
+            onChange={(event) => setSelectedTemplateId(event.target.value)}
+          >
+            <option value="" disabled>
+              Select a card template…
+            </option>
+            {templates.map((template, index) => (
+              <option key={`${template.templateId ?? 'empty'}-${index}`} value={template.templateId ?? ''}>
+                {template.templateId ?? '—'}
+              </option>
+            ))}
+          </select>
         </Field>
-        <Field label="Value per stamp" error={err('oneStampValue')} hint="local currency units">
+        <Field label="Number of stamps in a card" error={err('oneStampValue')}>
           <input
             type="number"
             name="oneStampValue"
-            defaultValue={initial?.oneStampValue ?? 0}
-            className="input"
+            value={stampCountValue}
+            className="input bg-ink-50"
             min={0}
-            required
+            readOnly
           />
         </Field>
         <Field label="Card expiry (months)" error={err('cardExpiredMonths')}>
@@ -110,8 +137,12 @@ export default function TenantForm({
             min={0}
           />
         </Field>
-        <Field label="Card expiry type" error={err('cardExpiredType')} hint="e.g. fixed, rolling">
-          <input name="cardExpiredType" defaultValue={initial?.cardExpiredType ?? ''} className="input" />
+        <Field label="Card expiry type" error={err('cardExpiredType')}>
+          <select name="cardExpiredType" defaultValue={initial?.cardExpiredType ?? ''} className="input">
+            <option value="">None</option>
+            <option value="completed">Completed</option>
+            <option value="generated">Generated</option>
+          </select>
         </Field>
         <Field label="Card front template path" error={err('cardTemplateFront')} full>
           <input name="cardTemplateFront" defaultValue={initial?.cardTemplateFront} className="input font-mono text-xs" required />
