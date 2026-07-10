@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDate, truncate } from '@/lib/format';
@@ -15,7 +16,13 @@ export default async function NewsFeedPage() {
   return (
     <div>
       <Topbar title="News Feed" subtitle={`${posts.length} posts`} />
-      <div className="p-6 lg:p-8">
+      <div className="p-6 lg:p-8 space-y-5">
+        <div className="flex justify-end">
+          <Link href="/dashboard/news-feed/new" className="btn-accent whitespace-nowrap">
+            + New post
+          </Link>
+        </div>
+
         <div className="card overflow-x-auto">
           <table className="table-shell">
             <thead>
@@ -27,6 +34,7 @@ export default async function NewsFeedPage() {
                 <th>Display date</th>
                 <th>Ends</th>
                 <th>Status</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -49,6 +57,11 @@ export default async function NewsFeedPage() {
                     <span className={p.deleteFlag === 1 ? 'badge-muted' : 'badge-ok'}>
                       {p.deleteFlag === 1 ? 'Removed' : 'Live'}
                     </span>
+                  </td>
+                  <td>
+                    <Link href={`/dashboard/news-feed/${p.id}`} className="text-stamp-600 text-sm hover:underline">
+                      Manage
+                    </Link>
                   </td>
                 </tr>
               ))}
