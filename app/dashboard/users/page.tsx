@@ -6,10 +6,12 @@ import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function UsersPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function UsersPage({ searchParams }: { searchParams: { q?: string; role?: string; status?: string } }) {
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
   const q = searchParams.q?.trim() || '';
+  const role = searchParams.role?.trim() || '';
+  const status = searchParams.status?.trim() || '';
 
   let scopedUserIds: string[] | null = null;
   if (!isOwner) {
@@ -40,6 +42,14 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
               ],
             }
           : {},
+        role ? { role } : {},
+        status
+          ? status === 'locked'
+            ? { isLock: true }
+            : status === 'deleted'
+              ? { deleteFlag: 1 }
+              : { isLock: false, deleteFlag: { not: 1 } }
+          : {},
       ],
     },
     orderBy: { id: 'desc' },
@@ -58,13 +68,29 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
       />
       <div className="p-6 lg:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <form action="/dashboard/users" className="max-w-md flex-1">
+          <form className="flex flex-1 gap-3 max-w-2xl flex-wrap" action="/dashboard/users">
             <input
               name="q"
               defaultValue={q}
               placeholder="Search by name, user ID, or region…"
-              className="input"
+              className="input min-w-[220px] flex-1"
             />
+            {isOwner && (
+              <select name="role" defaultValue={role} className="input max-w-[140px]">
+                <option value="">All roles</option>
+                <option value="owner">Owner</option>
+                <option value="tenant">Tenant</option>
+              </select>
+            )}
+            <select name="status" defaultValue={status} className="input max-w-[140px]">
+              <option value="">All status</option>
+              <option value="active">Active</option>
+              <option value="locked">Locked</option>
+              <option value="deleted">Deleted</option>
+            </select>
+            <button type="submit" className="btn-ghost border border-ink-200">
+              Filter
+            </button>
           </form>
           {isOwner && (
             <Link href="/dashboard/users/new" className="btn-accent whitespace-nowrap">
