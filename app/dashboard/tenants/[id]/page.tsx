@@ -1,14 +1,16 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Topbar from '@/components/Topbar';
 import TenantForm from '@/components/TenantForm';
 import BranchesPanel from '@/components/BranchesPanel';
 import TenantDangerZone from '@/components/TenantDangerZone';
 import { prisma } from '@/lib/prisma';
 import { updateTenant } from '@/actions/tenants';
+import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TenantDetailPage({ params }: { params: { id: string } }) {
+  const sessionUser = await requireSessionUser();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
@@ -18,6 +20,13 @@ export default async function TenantDetailPage({ params }: { params: { id: strin
   ]);
 
   if (!tenant) notFound();
+
+  const isOwner = sessionUser.role === 'owner';
+  // Tenant-role staff may only ever view their own shop, and only read-only.
+  if (!isOwner && tenant.tenantId !== sessionUser.tenantId) {
+    redirect('/dashboard');
+  }
+  const readOnly = !isOwner;
 
   const branches = await prisma.tenantAddress.findMany({
     where: { tenantId: tenant.tenantId },
@@ -44,6 +53,7 @@ export default async function TenantDetailPage({ params }: { params: { id: strin
         <TenantForm
           action={updateTenant.bind(null, id)}
           categories={categories}
+          readOnly={readOnly}
           initial={{
             tenantId: tenant.tenantId,
             tenantName: tenant.tenantName,
@@ -65,9 +75,9 @@ export default async function TenantDetailPage({ params }: { params: { id: strin
           submitLabel="Save changes"
         />
 
-        <BranchesPanel branches={branches} tenantId={tenant.tenantId} tenantDbId={tenant.id} />
+        <BranchesPanel branches={branches} tenantId={tenant.tenantId} tenantDbId={tenant.id} readOnly={readOnly} />
 
-        <TenantDangerZone id={tenant.id} disabled={tenant.deleteFlag === 1} />
+        {isOwner && <TenantDangerZone id={tenant.id} disabled={tenant.deleteFlag === 1} />}
       </div>
     </div>
   );

@@ -20,10 +20,12 @@ export default function BranchesPanel({
   branches,
   tenantId,
   tenantDbId,
+  readOnly = false,
 }: {
   branches: Branch[];
   tenantId: string;
   tenantDbId: number;
+  readOnly?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -33,12 +35,14 @@ export default function BranchesPanel({
     <div className="card">
       <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
         <h3 className="font-semibold text-ink-900">Branches</h3>
-        <button className="btn-ghost text-sm border border-ink-200" onClick={() => setAdding((v) => !v)}>
-          {adding ? 'Cancel' : '+ Add branch'}
-        </button>
+        {!readOnly && (
+          <button className="btn-ghost text-sm border border-ink-200" onClick={() => setAdding((v) => !v)}>
+            {adding ? 'Cancel' : '+ Add branch'}
+          </button>
+        )}
       </div>
 
-      {adding && (
+      {adding && !readOnly && (
         <form
           action={async (fd) => {
             await createBranch({ ok: false }, fd);
@@ -135,22 +139,26 @@ export default function BranchesPanel({
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <button className="text-sm text-stamp-600 hover:underline" onClick={() => setEditingId(b.id)}>
-                  Edit
-                </button>
-                <button
-                  disabled={pending}
-                  className="text-sm text-danger hover:underline"
-                  onClick={() =>
-                    startTransition(async () => {
-                      if (confirm(`Remove branch "${b.branchName}"?`)) {
-                        await deleteBranch(b.id, tenantDbId);
+                {!readOnly && (
+                  <>
+                    <button className="text-sm text-stamp-600 hover:underline" onClick={() => setEditingId(b.id)}>
+                      Edit
+                    </button>
+                    <button
+                      disabled={pending}
+                      className="text-sm text-danger hover:underline"
+                      onClick={() =>
+                        startTransition(async () => {
+                          if (confirm(`Remove branch "${b.branchName}"?`)) {
+                            await deleteBranch(b.id, tenantDbId);
+                          }
+                        })
                       }
-                    })
-                  }
-                >
-                  Remove
-                </button>
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
               </div>
             </li>
           )

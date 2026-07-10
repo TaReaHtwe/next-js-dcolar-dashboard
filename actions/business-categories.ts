@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const categorySchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
@@ -12,6 +13,7 @@ const categorySchema = z.object({
 export type CategoryFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createCategory(_prev: CategoryFormState, formData: FormData): Promise<CategoryFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = categorySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -31,6 +33,7 @@ export async function updateCategory(
   _prev: CategoryFormState,
   formData: FormData
 ): Promise<CategoryFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = categorySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -46,6 +49,7 @@ export async function updateCategory(
 }
 
 export async function deleteCategory(id: number) {
+  await requireAdmin();
   await prisma.businessCategory.delete({ where: { id } });
   revalidatePath('/dashboard/settings/business-categories');
   redirect('/dashboard/settings/business-categories');

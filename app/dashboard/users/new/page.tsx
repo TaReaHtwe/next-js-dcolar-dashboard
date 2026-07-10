@@ -1,10 +1,13 @@
 import Topbar from '@/components/Topbar';
 import UserForm from '@/components/UserForm';
 import { createUser } from '@/actions/users';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewUserPage() {
+export default async function NewUserPage() {
+  await requireAdmin();
+
   return (
     <div>
       <Topbar title="New user" subtitle="Create a customer or staff account" />

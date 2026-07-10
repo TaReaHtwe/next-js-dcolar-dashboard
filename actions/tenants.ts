@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 // For optional numeric fields: z.coerce.number() on `null` becomes 0 (Number(null) === 0),
@@ -40,6 +41,7 @@ export type TenantFormState = {
 };
 
 export async function createTenant(_prev: TenantFormState, formData: FormData): Promise<TenantFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = tenantSchema.safeParse(raw);
 
@@ -85,6 +87,7 @@ export async function updateTenant(
   _prev: TenantFormState,
   formData: FormData
 ): Promise<TenantFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = tenantSchema.safeParse(raw);
 
@@ -125,6 +128,7 @@ export async function updateTenant(
 }
 
 export async function toggleTenantEnabled(id: number, disable: boolean) {
+  await requireAdmin();
   await prisma.tenant.update({
     where: { id },
     data: { deleteFlag: disable ? 1 : 0 },
@@ -134,6 +138,7 @@ export async function toggleTenantEnabled(id: number, disable: boolean) {
 }
 
 export async function deleteTenant(id: number) {
+  await requireAdmin();
   await prisma.tenant.delete({ where: { id } });
   revalidatePath('/dashboard/tenants');
   redirect('/dashboard/tenants');
@@ -153,6 +158,7 @@ const branchSchema = z.object({
 export type BranchFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createBranch(_prev: BranchFormState, formData: FormData): Promise<BranchFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = branchSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -179,6 +185,7 @@ export async function updateBranch(
   _prev: BranchFormState,
   formData: FormData
 ): Promise<BranchFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = branchSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -199,6 +206,7 @@ export async function updateBranch(
 }
 
 export async function deleteBranch(id: number, tenantDbId: number) {
+  await requireAdmin();
   await prisma.tenantAddress.delete({ where: { id } });
   revalidatePath('/dashboard/tenants');
   revalidatePath(`/dashboard/tenants/${tenantDbId}`);

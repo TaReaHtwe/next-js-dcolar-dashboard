@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDate } from '@/lib/format';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,8 @@ export default async function TenantsPage({
 }: {
   searchParams: { q?: string; category?: string };
 }) {
+  await requireAdmin();
+
   const q = searchParams.q?.trim() || '';
   const categoryId = searchParams.category ? Number(searchParams.category) : undefined;
 

@@ -1,25 +1,31 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Topbar from '@/components/Topbar';
 import GiftForm from '@/components/GiftForm';
 import GiftDangerZone from '@/components/GiftDangerZone';
 import { prisma } from '@/lib/prisma';
 import { updateGift } from '@/actions/gifts';
+import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function GiftDetailPage({ params }: { params: { id: string } }) {
+  const sessionUser = await requireSessionUser();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
-  const [gift, tenants] = await Promise.all([
-    prisma.gift.findUnique({ where: { id } }),
-    prisma.tenant.findMany({
-      where: { deleteFlag: { not: 1 } },
-      orderBy: { tenantName: 'asc' },
-      select: { tenantId: true, tenantName: true },
-    }),
-  ]);
+  const gift = await prisma.gift.findUnique({ where: { id } });
   if (!gift) notFound();
+
+  const isOwner = sessionUser.role === 'owner';
+  if (!isOwner && gift.tenantId !== sessionUser.tenantId) {
+    redirect('/dashboard/gifts');
+  }
+
+  const tenants = await prisma.tenant.findMany({
+    where: { deleteFlag: { not: 1 } },
+    orderBy: { tenantName: 'asc' },
+    select: { tenantId: true, tenantName: true },
+  });
 
   const redemptionCount = await prisma.giftRedeemHistory.count({ where: { giftId: gift.giftId ?? '' } });
 
@@ -35,6 +41,7 @@ export default async function GiftDetailPage({ params }: { params: { id: string 
         <GiftForm
           action={updateGift.bind(null, id)}
           tenants={tenants}
+          readOnly={!isOwner}
           initial={{
             name: gift.name,
             description: gift.description,
@@ -47,7 +54,7 @@ export default async function GiftDetailPage({ params }: { params: { id: string 
           submitLabel="Save changes"
         />
 
-        <GiftDangerZone id={gift.id} />
+        {isOwner && <GiftDangerZone id={gift.id} />}
       </div>
     </div>
   );

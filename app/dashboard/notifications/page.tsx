@@ -1,10 +1,12 @@
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime, truncate } from '@/lib/format';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NotificationsPage() {
+  await requireAdmin();
   const [templates, history] = await Promise.all([
     prisma.notiTemplate.findMany({ orderBy: { id: 'desc' }, take: 100 }),
     prisma.noticeHistory.findMany({ orderBy: { id: 'desc' }, take: 100 }),

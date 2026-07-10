@@ -2,10 +2,12 @@ import Topbar from '@/components/Topbar';
 import CardForm from '@/components/CardForm';
 import { prisma } from '@/lib/prisma';
 import { createCard } from '@/actions/cards';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewCardPage() {
+  await requireAdmin();
   const [tenants, templates] = await Promise.all([
     prisma.tenant.findMany({
       where: { deleteFlag: { not: 1 } },

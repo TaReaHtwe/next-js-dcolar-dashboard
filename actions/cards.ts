@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 
@@ -21,6 +22,7 @@ const cardSchema = z.object({
 export type CardFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createCard(_prev: CardFormState, formData: FormData): Promise<CardFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = cardSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -55,6 +57,7 @@ export async function updateCard(
   _prev: CardFormState,
   formData: FormData
 ): Promise<CardFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = cardSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -85,6 +88,7 @@ export async function updateCard(
 }
 
 export async function deleteCard(id: number) {
+  await requireAdmin();
   await prisma.card.delete({ where: { id } });
   revalidatePath('/dashboard/cards');
   redirect('/dashboard/cards');

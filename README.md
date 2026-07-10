@@ -12,42 +12,57 @@ platform, built directly against your existing Postgres schema (from
   comparing bcrypt hashes already stored in `password_hash`
 - **Tailwind CSS** — custom "ink / stamp" design tokens
 
+## Roles & permissions
+
+The `user` table has exactly three roles, and the dashboard enforces them
+**server-side** (not just by hiding UI — every page and every mutating
+server action independently checks the session):
+
+| Role | Access |
+|---|---|
+| `owner` (**Admin**) | Full super-user access: manage every tenant, user, card, gift, redemption, news post, notification, and master-data table. |
+| `tenant` (**Tenant staff**) | Signed-in, but locked to the single shop they're linked to (via `user_tenant`). Report-only: can view their own tenant profile, branches, cards, gifts, and redemptions — no create/edit/delete anywhere. Can view customer profiles, but **only** for customers who have collected at least one stamp at their shop (checked directly against the `stamp` table, not just filtered in a list). Tenant/News Feed/Notifications/Master Data management, and all other tenants' data, are inaccessible — direct URLs to another tenant's records redirect away. |
+| `client` | Mobile-app end customers. Rejected at login — cannot sign in to this dashboard at all. |
+
+A `tenant`-role account is linked to its shop via the **first** `user_tenant`
+row found for that `user_id`. If an account has no `user_tenant` row, they see
+an empty/zero-access dashboard rather than an error — ask an admin to add the
+membership row.
+
+`lib/authz.ts` is the single source of truth for this: `requireAdmin()` is
+called at the top of every mutating server action and every admin-only page;
+`requireSessionUser()` is used on scoped pages that both roles can reach but
+render differently.
+
 ## What's built
 
 - **Auth** — login screen at `/login`, session-protected `/dashboard/*` via
-  middleware. Only users with `role IN ('owner', 'tenant', 'admin')` can sign
-  in (mobile-app `client` accounts are rejected). Adjust `ALLOWED_ROLES` in
-  `lib/auth.ts` if you add a dedicated staff/admin role later.
-- **Overview** — network-wide KPIs (merchants, branches, customers, active
-  cards, gifts, redemptions) plus recent activity.
-- **Tenant & Branch management (full CRUD)**
-  - List/search/filter tenants (`/dashboard/tenants`)
-  - Create tenant (`/dashboard/tenants/new`)
-  - Edit tenant profile, loyalty-card setup, and branding
-    (`/dashboard/tenants/[id]`)
-  - Add / edit / remove branches (`tenant_address`) inline on the tenant page
-  - Enable/disable (soft-delete via `delete_flag`) or permanently delete a
-    tenant
-- **User management (full CRUD)** — `/dashboard/users`
-  - Create staff/customer accounts (`owner`, `tenant`, `admin`, `client`
-    roles); passwords are bcrypt-hashed the same way as your existing data
-  - Edit profile, role, lock status; password field is optional on edit
-    (leave blank to keep the current one)
-  - Disable (soft-delete) or permanently delete an account
-- **Gift catalog (full CRUD)** — `/dashboard/gifts`
-  - Create/edit gifts tied to a tenant, with stamp requirement and image path
-  - Delete (this table has no soft-delete flag, so deletion is permanent)
+  middleware, role-aware sidebar (Admins get everything; Tenant staff get a
+  deliberately smaller set of report-style views).
+- **Overview** — Admins see network-wide KPIs; Tenant staff see the same
+  shape of dashboard scoped to just their own shop.
+- **Tenant & Branch management**
+  - Admin: full CRUD — list/search/filter, create, edit, enable/disable,
+    delete tenants; add/edit/remove branches inline
+  - Tenant staff: read-only view of their own shop only, via **My Shop** in
+    the sidebar (`/dashboard/my-shop` → resolves to their tenant)
+- **User management**
+  - Admin: full CRUD at `/dashboard/users` — create staff/customer accounts
+    (`owner`, `tenant`, `client` roles), bcrypt-hashed passwords, lock/disable/delete
+  - Tenant staff: read-only view, labeled **Customers**, scoped to only the
+    users who've collected a stamp at their shop
+- **Gift catalog**
+  - Admin: full CRUD at `/dashboard/gifts`
+  - Tenant staff: read-only, scoped to their own tenant's gifts
   - Note: `gift_status` is stored as a raw code in your data (existing rows
-    all use `"0"`) — the form keeps it as a free-text code rather than
-    guessing at active/inactive semantics; confirm the convention your
-    mobile app expects before relying on it
-- **Stamp cards (full CRUD)** — `/dashboard/cards`
-  - Manually issue/edit cards: tenant, customer, template, stamp progress,
-    status (Active/Full/Used/Expired), expiry
-  - Delete a card, or just set it to Expired to void it non-destructively
-- **Read views** for the remaining tables: Redemptions, News Feed,
-  Notifications (templates + send history). Same pattern as above — say the
-  word and I'll extend these to full CRUD too.
+    all use `"0"`) — kept as a free-text code rather than guessing at
+    active/inactive semantics; confirm the convention your mobile app expects
+- **Stamp cards**
+  - Admin: full CRUD at `/dashboard/cards`
+  - Tenant staff: read-only, scoped to their own tenant's cards
+- **Redemptions** — Admin sees all, Tenant staff sees only their own shop's.
+- **News Feed / Notifications / Master Data** (Business Categories, Card
+  Templates) — Admin only; not shown to Tenant staff at all.
 
 ## Getting started
 

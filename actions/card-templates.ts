@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 
@@ -17,6 +18,7 @@ const templateSchema = z.object({
 export type TemplateFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createTemplate(_prev: TemplateFormState, formData: FormData): Promise<TemplateFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = templateSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -46,6 +48,7 @@ export async function updateTemplate(
   _prev: TemplateFormState,
   formData: FormData
 ): Promise<TemplateFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = templateSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -71,6 +74,7 @@ export async function updateTemplate(
 }
 
 export async function deleteTemplate(id: number) {
+  await requireAdmin();
   await prisma.cardTemplateMaster.delete({ where: { id } });
   revalidatePath('/dashboard/settings/card-templates');
   redirect('/dashboard/settings/card-templates');

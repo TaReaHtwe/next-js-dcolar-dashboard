@@ -22,24 +22,31 @@ export default function UserForm({
   initial,
   submitLabel = 'Save',
   isEdit = false,
+  readOnly = false,
 }: {
   action: (prevState: UserFormState, formData: FormData) => Promise<UserFormState>;
   initial?: Partial<UserInitial>;
   submitLabel?: string;
   isEdit?: boolean;
+  readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
     <form action={formAction} className="space-y-6">
+      {readOnly && (
+        <div className="rounded-lg px-4 py-3 text-sm bg-ink-100 text-ink-600">
+          View only — tenant staff accounts can&apos;t edit customer accounts.
+        </div>
+      )}
       {state.message && (
         <div className={`rounded-lg px-4 py-3 text-sm ${state.ok ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger'}`}>
           {state.message}
         </div>
       )}
 
-      <div className="card p-6 grid sm:grid-cols-2 gap-4">
+      <fieldset disabled={readOnly} className="card p-6 grid sm:grid-cols-2 gap-4">
         <Field label="Full name" error={err('username')}>
           <input name="username" defaultValue={initial?.username} className="input" required />
         </Field>
@@ -49,9 +56,8 @@ export default function UserForm({
         <Field label="Role" error={err('role')}>
           <select name="role" defaultValue={initial?.role ?? 'client'} className="input" required>
             <option value="client">client (mobile app customer)</option>
-            <option value="owner">owner (merchant owner)</option>
-            <option value="tenant">tenant (merchant staff)</option>
-            <option value="admin">admin</option>
+            <option value="owner">owner (Admin — full dashboard access)</option>
+            <option value="tenant">tenant (merchant staff — restricted, report-only access)</option>
           </select>
         </Field>
         <Field label="Date of birth" error={err('dateOfBirth')}>
@@ -95,9 +101,9 @@ export default function UserForm({
             Lock this account (blocks sign-in)
           </label>
         </div>
-      </div>
+      </fieldset>
 
-      <SubmitButton label={submitLabel} />
+      {!readOnly && <SubmitButton label={submitLabel} />}
     </form>
   );
 }

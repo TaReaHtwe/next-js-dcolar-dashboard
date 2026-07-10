@@ -21,24 +21,31 @@ export default function GiftForm({
   tenants,
   initial,
   submitLabel = 'Save',
+  readOnly = false,
 }: {
   action: (prevState: GiftFormState, formData: FormData) => Promise<GiftFormState>;
   tenants: Tenant[];
   initial?: Partial<GiftInitial>;
   submitLabel?: string;
+  readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
     <form action={formAction} className="space-y-6">
+      {readOnly && (
+        <div className="rounded-lg px-4 py-3 text-sm bg-ink-100 text-ink-600">
+          View only — tenant staff accounts can&apos;t edit the gift catalog.
+        </div>
+      )}
       {state.message && (
         <div className={`rounded-lg px-4 py-3 text-sm ${state.ok ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger'}`}>
           {state.message}
         </div>
       )}
 
-      <div className="card p-6 grid sm:grid-cols-2 gap-4">
+      <fieldset disabled={readOnly} className="card p-6 grid sm:grid-cols-2 gap-4">
         <Field label="Gift name" error={err('name')} full>
           <input name="name" defaultValue={initial?.name} className="input" required />
         </Field>
@@ -80,9 +87,9 @@ export default function GiftForm({
         <Field label="External gift ID" error={err('giftId')} hint="optional">
           <input name="giftId" defaultValue={initial?.giftId ?? ''} className="input font-mono" />
         </Field>
-      </div>
+      </fieldset>
 
-      <SubmitButton label={submitLabel} />
+      {!readOnly && <SubmitButton label={submitLabel} />}
     </form>
   );
 }

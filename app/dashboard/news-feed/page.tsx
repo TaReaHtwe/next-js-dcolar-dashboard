@@ -1,10 +1,12 @@
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDate, truncate } from '@/lib/format';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewsFeedPage() {
+  await requireAdmin();
   const posts = await prisma.newsFeed.findMany({
     orderBy: { id: 'desc' },
     take: 200,

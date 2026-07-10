@@ -1,10 +1,12 @@
 import Topbar from '@/components/Topbar';
 import CardTemplateForm from '@/components/CardTemplateForm';
 import { createTemplate } from '@/actions/card-templates';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewCardTemplatePage() {
+export default async function NewCardTemplatePage() {
+  await requireAdmin();
   return (
     <div>
       <Topbar title="New card template" />

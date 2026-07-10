@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 
@@ -20,6 +21,7 @@ const giftSchema = z.object({
 export type GiftFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createGift(_prev: GiftFormState, formData: FormData): Promise<GiftFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = giftSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -52,6 +54,7 @@ export async function updateGift(
   _prev: GiftFormState,
   formData: FormData
 ): Promise<GiftFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = giftSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -80,6 +83,7 @@ export async function updateGift(
 }
 
 export async function deleteGift(id: number) {
+  await requireAdmin();
   await prisma.gift.delete({ where: { id } });
   revalidatePath('/dashboard/gifts');
   redirect('/dashboard/gifts');

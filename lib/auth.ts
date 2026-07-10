@@ -3,11 +3,12 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 
-// The dcolar "user" table is shared by mobile-app end users (role = "client")
-// and merchant/staff accounts (role = "owner" | "tenant"). Only non-client
-// roles may sign in to this dashboard. Adjust ALLOWED_ROLES if you want to
-// open this up (e.g. to a dedicated "admin" role once you add one).
-const ALLOWED_ROLES = ['owner', 'tenant', 'admin'];
+// The dcolar "user" table has exactly three roles:
+//   - "owner"  -> Admin. Full super-user access to this dashboard.
+//   - "tenant" -> Merchant/branch staff. Restricted, report-viewing access,
+//                 scoped to the single tenant they belong to (via user_tenant).
+//   - "client" -> Mobile-app end customers. Never allowed to sign in here.
+const ALLOWED_ROLES = ['owner', 'tenant'];
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: 'jwt' },
@@ -36,11 +37,24 @@ export const authOptions: NextAuthOptions = {
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
 
+        // "tenant" role accounts are scoped to whichever merchant they're
+        // linked to via user_tenant. Attach that tenant_id to the session so
+        // every page/action can filter data down to just their shop.
+        let tenantId: string | null = null;
+        if (user.role === 'tenant') {
+          const membership = await prisma.userTenant.findFirst({
+            where: { userId: user.userId },
+            orderBy: { joinDate: 'asc' },
+          });
+          tenantId = membership?.tenantId ?? null;
+        }
+
         return {
           id: String(user.id),
           name: user.username,
           userId: user.userId,
           role: user.role,
+          tenantId,
         };
       },
     }),
@@ -50,6 +64,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.userId = (user as any).userId;
         token.role = (user as any).role;
+        token.tenantId = (user as any).tenantId ?? null;
       }
       return token;
     },
@@ -57,6 +72,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).userId = token.userId;
         (session.user as any).role = token.role;
+        (session.user as any).tenantId = token.tenantId ?? null;
       }
       return session;
     },

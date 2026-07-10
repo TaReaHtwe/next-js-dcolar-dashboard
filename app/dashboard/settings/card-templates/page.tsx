@@ -2,10 +2,12 @@ import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDate, truncate } from '@/lib/format';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CardTemplatesPage() {
+  await requireAdmin();
   const templates = await prisma.cardTemplateMaster.findMany({ orderBy: { id: 'asc' } });
 
   return (

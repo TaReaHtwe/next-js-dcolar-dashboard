@@ -30,23 +30,31 @@ export default function TenantForm({
   categories,
   initial,
   submitLabel = 'Save',
+  readOnly = false,
 }: {
   action: (prevState: TenantFormState, formData: FormData) => Promise<TenantFormState>;
   categories: Category[];
   initial?: Partial<TenantInitial>;
   submitLabel?: string;
+  readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
     <form action={formAction} className="space-y-8">
+      {readOnly && (
+        <div className="rounded-lg px-4 py-3 text-sm bg-ink-100 text-ink-600">
+          View only — tenant staff accounts can&apos;t edit the merchant profile.
+        </div>
+      )}
       {state.message && (
         <div className={`rounded-lg px-4 py-3 text-sm ${state.ok ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger'}`}>
           {state.message}
         </div>
       )}
 
+      <fieldset disabled={readOnly} className="space-y-8">
       <Section title="Identity">
         <Field label="Tenant ID" error={err('tenantId')}>
           <input name="tenantId" defaultValue={initial?.tenantId} className="input font-mono" required />
@@ -135,8 +143,9 @@ export default function TenantForm({
           />
         </Field>
       </Section>
+      </fieldset>
 
-      <SubmitButton label={submitLabel} />
+      {!readOnly && <SubmitButton label={submitLabel} />}
     </form>
   );
 }

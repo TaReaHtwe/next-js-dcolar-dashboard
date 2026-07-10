@@ -4,10 +4,12 @@ import CategoryForm from '@/components/CategoryForm';
 import DeleteCategoryButton from '@/components/DeleteCategoryButton';
 import { prisma } from '@/lib/prisma';
 import { updateCategory } from '@/actions/business-categories';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BusinessCategoryDetailPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 

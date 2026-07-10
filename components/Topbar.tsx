@@ -18,7 +18,9 @@ export default function Topbar({ title, subtitle }: { title: string; subtitle?: 
             <div className="text-sm font-medium text-ink-800">
               {session?.user?.name || session?.user?.userId}
             </div>
-            <div className="text-xs text-ink-400 capitalize">{session?.user?.role}</div>
+            <div className="text-xs text-ink-400">
+              {session?.user?.role === 'owner' ? 'Admin' : 'Tenant staff'}
+            </div>
           </div>
           <button onClick={() => signOut({ callbackUrl: '/login' })} className="btn-ghost text-sm">
             Sign out

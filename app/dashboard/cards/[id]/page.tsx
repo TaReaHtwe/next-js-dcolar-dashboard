@@ -1,18 +1,27 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Topbar from '@/components/Topbar';
 import CardForm from '@/components/CardForm';
 import CardDangerZone from '@/components/CardDangerZone';
 import { prisma } from '@/lib/prisma';
 import { updateCard } from '@/actions/cards';
+import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CardDetailPage({ params }: { params: { id: string } }) {
+  const sessionUser = await requireSessionUser();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
-  const [card, tenants, templates] = await Promise.all([
-    prisma.card.findUnique({ where: { id } }),
+  const card = await prisma.card.findUnique({ where: { id } });
+  if (!card) notFound();
+
+  const isOwner = sessionUser.role === 'owner';
+  if (!isOwner && card.tenantId !== sessionUser.tenantId) {
+    redirect('/dashboard/cards');
+  }
+
+  const [tenants, templates] = await Promise.all([
     prisma.tenant.findMany({
       where: { deleteFlag: { not: 1 } },
       orderBy: { tenantName: 'asc' },
@@ -23,7 +32,6 @@ export default async function CardDetailPage({ params }: { params: { id: string 
       select: { templateId: true, path: true, stampCount: true },
     }),
   ]);
-  if (!card) notFound();
 
   return (
     <div>
@@ -33,6 +41,7 @@ export default async function CardDetailPage({ params }: { params: { id: string 
           action={updateCard.bind(null, id)}
           tenants={tenants}
           templates={templates}
+          readOnly={!isOwner}
           initial={{
             tenantId: card.tenantId,
             userId: card.userId,
@@ -46,7 +55,7 @@ export default async function CardDetailPage({ params }: { params: { id: string 
           submitLabel="Save changes"
         />
 
-        <CardDangerZone id={card.id} />
+        {isOwner && <CardDangerZone id={card.id} />}
       </div>
     </div>
   );

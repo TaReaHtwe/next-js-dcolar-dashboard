@@ -31,25 +31,32 @@ export default function CardForm({
   templates,
   initial,
   submitLabel = 'Save',
+  readOnly = false,
 }: {
   action: (prevState: CardFormState, formData: FormData) => Promise<CardFormState>;
   tenants: Tenant[];
   templates: Template[];
   initial?: Partial<CardInitial>;
   submitLabel?: string;
+  readOnly?: boolean;
 }) {
   const [state, formAction] = useFormState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
     <form action={formAction} className="space-y-6">
+      {readOnly && (
+        <div className="rounded-lg px-4 py-3 text-sm bg-ink-100 text-ink-600">
+          View only — tenant staff accounts can&apos;t edit stamp cards.
+        </div>
+      )}
       {state.message && (
         <div className={`rounded-lg px-4 py-3 text-sm ${state.ok ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger'}`}>
           {state.message}
         </div>
       )}
 
-      <div className="card p-6 grid sm:grid-cols-2 gap-4">
+      <fieldset disabled={readOnly} className="card p-6 grid sm:grid-cols-2 gap-4">
         <Field label="Tenant" error={err('tenantId')}>
           <select name="tenantId" defaultValue={initial?.tenantId ?? ''} className="input" required>
             <option value="" disabled>
@@ -110,9 +117,9 @@ export default function CardForm({
         <Field label="External card ID" error={err('cardId')} hint="optional">
           <input name="cardId" defaultValue={initial?.cardId ?? ''} className="input font-mono" />
         </Field>
-      </div>
+      </fieldset>
 
-      <SubmitButton label={submitLabel} />
+      {!readOnly && <SubmitButton label={submitLabel} />}
     </form>
   );
 }

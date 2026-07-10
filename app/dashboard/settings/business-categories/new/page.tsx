@@ -1,10 +1,12 @@
 import Topbar from '@/components/Topbar';
 import CategoryForm from '@/components/CategoryForm';
 import { createCategory } from '@/actions/business-categories';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewBusinessCategoryPage() {
+export default async function NewBusinessCategoryPage() {
+  await requireAdmin();
   return (
     <div>
       <Topbar title="New business category" />

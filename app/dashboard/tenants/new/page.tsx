@@ -2,10 +2,12 @@ import Topbar from '@/components/Topbar';
 import TenantForm from '@/components/TenantForm';
 import { prisma } from '@/lib/prisma';
 import { createTenant } from '@/actions/tenants';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewTenantPage() {
+  await requireAdmin();
   const categories = await prisma.businessCategory.findMany({ orderBy: { name: 'asc' } });
 
   return (

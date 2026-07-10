@@ -8,10 +8,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getServerSession(authOptions);
   if (!session) redirect('/login');
 
+  const role = (session.user?.role as 'owner' | 'tenant') ?? 'tenant';
+
   return (
     <Providers>
       <div className="flex min-h-screen">
-        <Sidebar />
+        <Sidebar role={role} />
         <div className="flex-1 min-w-0">{children}</div>
       </div>
     </Providers>

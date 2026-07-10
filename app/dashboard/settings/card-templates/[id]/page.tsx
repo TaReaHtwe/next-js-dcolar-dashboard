@@ -4,10 +4,12 @@ import CardTemplateForm from '@/components/CardTemplateForm';
 import DeleteTemplateButton from '@/components/DeleteTemplateButton';
 import { prisma } from '@/lib/prisma';
 import { updateTemplate } from '@/actions/card-templates';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CardTemplateDetailPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 

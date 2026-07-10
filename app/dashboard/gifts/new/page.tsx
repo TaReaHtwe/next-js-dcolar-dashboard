@@ -2,10 +2,12 @@ import Topbar from '@/components/Topbar';
 import GiftForm from '@/components/GiftForm';
 import { prisma } from '@/lib/prisma';
 import { createGift } from '@/actions/gifts';
+import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NewGiftPage() {
+  await requireAdmin();
   const tenants = await prisma.tenant.findMany({
     where: { deleteFlag: { not: 1 } },
     orderBy: { tenantName: 'asc' },

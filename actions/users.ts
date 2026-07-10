@@ -5,11 +5,12 @@ import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
 
-const ROLES = ['client', 'owner', 'tenant', 'admin'] as const;
+const ROLES = ['client', 'owner', 'tenant'] as const;
 
 const baseUserFields = {
   username: z.string().min(1, 'Name is required').max(255),
@@ -36,6 +37,7 @@ const updateUserSchema = z.object({
 export type UserFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
 
 export async function createUser(_prev: UserFormState, formData: FormData): Promise<UserFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = createUserSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -80,6 +82,7 @@ export async function updateUser(
   _prev: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
+  await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
   const parsed = updateUserSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
@@ -117,12 +120,14 @@ export async function updateUser(
 }
 
 export async function toggleUserDeleted(id: number, disable: boolean) {
+  await requireAdmin();
   await prisma.user.update({ where: { id }, data: { deleteFlag: disable ? 1 : 0 } });
   revalidatePath('/dashboard/users');
   revalidatePath(`/dashboard/users/${id}`);
 }
 
 export async function deleteUser(id: number) {
+  await requireAdmin();
   await prisma.user.delete({ where: { id } });
   revalidatePath('/dashboard/users');
   redirect('/dashboard/users');

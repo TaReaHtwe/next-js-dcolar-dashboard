@@ -3,7 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const NAV = [
+type Role = 'owner' | 'tenant';
+
+type NavItem = { href: string; label: string; icon: (props: IconProps) => JSX.Element; exact?: boolean };
+
+const ADMIN_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Overview', icon: OverviewIcon, exact: true },
   { href: '/dashboard/tenants', label: 'Tenants & Branches', icon: TenantIcon },
   { href: '/dashboard/users', label: 'Users', icon: UsersIcon },
@@ -14,13 +18,27 @@ const NAV = [
   { href: '/dashboard/notifications', label: 'Notifications', icon: BellIcon },
 ];
 
-const MASTER_NAV = [
+const ADMIN_MASTER_NAV: NavItem[] = [
   { href: '/dashboard/settings/business-categories', label: 'Business Categories', icon: CategoryIcon },
   { href: '/dashboard/settings/card-templates', label: 'Card Templates', icon: TemplateIcon },
 ];
 
-export default function Sidebar() {
+// Tenant-role staff get a deliberately smaller set: report-style views scoped
+// to their own shop, no cross-tenant visibility, no master data, no mutation
+// tools like News Feed / Notifications composers.
+const TENANT_NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Overview', icon: OverviewIcon, exact: true },
+  { href: '/dashboard/my-shop', label: 'My Shop', icon: TenantIcon },
+  { href: '/dashboard/users', label: 'Customers', icon: UsersIcon },
+  { href: '/dashboard/cards', label: 'Stamp Cards', icon: CardIcon },
+  { href: '/dashboard/gifts', label: 'Gifts', icon: GiftIcon },
+  { href: '/dashboard/redemptions', label: 'Redemptions', icon: RedeemIcon },
+];
+
+export default function Sidebar({ role }: { role: Role }) {
   const pathname = usePathname();
+  const nav = role === 'owner' ? ADMIN_NAV : TENANT_NAV;
+  const masterNav = role === 'owner' ? ADMIN_MASTER_NAV : [];
 
   return (
     <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-ink-950 text-ink-200 min-h-screen">
@@ -34,20 +52,22 @@ export default function Sidebar() {
         </span>
       </div>
 
+      <div className="px-6 pb-3">
+        <span className={`badge ${role === 'owner' ? 'bg-stamp-500/20 text-stamp-300' : 'bg-white/10 text-ink-200'}`}>
+          {role === 'owner' ? 'Admin' : 'Tenant staff'}
+        </span>
+      </div>
+
       <nav className="flex-1 px-3 py-2 space-y-0.5">
-        {NAV.map((item) => {
-          const active = item.exact
-            ? pathname === item.href
-            : pathname.startsWith(item.href);
+        {nav.map((item) => {
+          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                active
-                  ? 'bg-white/10 text-white'
-                  : 'text-ink-300 hover:bg-white/5 hover:text-white'
+                active ? 'bg-white/10 text-white' : 'text-ink-300 hover:bg-white/5 hover:text-white'
               }`}
             >
               <Icon active={active} />
@@ -56,27 +76,29 @@ export default function Sidebar() {
           );
         })}
 
-        <div className="pt-4 pb-1 px-3 text-[10px] uppercase tracking-wider text-ink-500 font-mono">
-          Master data
-        </div>
-        {MASTER_NAV.map((item) => {
-          const active = pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                active
-                  ? 'bg-white/10 text-white'
-                  : 'text-ink-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <Icon active={active} />
-              {item.label}
-            </Link>
-          );
-        })}
+        {masterNav.length > 0 && (
+          <>
+            <div className="pt-4 pb-1 px-3 text-[10px] uppercase tracking-wider text-ink-500 font-mono">
+              Master data
+            </div>
+            {masterNav.map((item) => {
+              const active = pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                    active ? 'bg-white/10 text-white' : 'text-ink-300 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <Icon active={active} />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </>
+        )}
       </nav>
 
       <div className="px-6 py-5 text-xs text-ink-500 font-mono border-t border-white/5">

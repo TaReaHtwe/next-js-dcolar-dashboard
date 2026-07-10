@@ -6,6 +6,7 @@ declare module 'next-auth' {
       name?: string | null;
       userId?: string;
       role?: string;
+      tenantId?: string | null;
     };
   }
 }
