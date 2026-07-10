@@ -139,7 +139,21 @@ async function TenantOverview({ tenantId }: { tenantId: string | null }) {
   const [branchCount, memberCount, activeCardCount, giftCount, redemptionCount, branches, recentRedemptions] =
     await Promise.all([
       prisma.tenantAddress.count({ where: { tenantId, deleteFlag: { not: 1 } } }),
-      prisma.userTenant.count({ where: { tenantId } }),
+      (async () => {
+        const stampUsers = await prisma.stamp.findMany({
+          where: { tenantId },
+          select: { userId: true },
+          distinct: ['userId'],
+        });
+
+        return prisma.user.count({
+          where: {
+            userId: { in: stampUsers.map((entry) => entry.userId) },
+            role: { not: 'tenant' },
+            deleteFlag: { not: 1 },
+          },
+        });
+      })(),
       prisma.card.count({ where: { tenantId, cardStatusId: { in: [1, 2] } } }),
       prisma.gift.count({ where: { tenantId } }),
       prisma.giftRedeemHistory.count({ where: { tenantId } }),

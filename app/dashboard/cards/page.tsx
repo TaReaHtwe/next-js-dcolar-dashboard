@@ -30,6 +30,16 @@ export default async function CardsPage({ searchParams }: { searchParams: { tena
     take: 200,
   });
 
+  const userIds = cards.map((card) => card.userId);
+  const users = userIds.length
+    ? await prisma.user.findMany({
+        where: { userId: { in: userIds } },
+        select: { userId: true, username: true },
+      })
+    : [];
+
+  const usernameByUserId = new Map(users.map((user) => [user.userId, user.username]));
+
   return (
     <div>
       <Topbar title="Stamp Cards" subtitle={`${cards.length} shown (max 200)`} />
@@ -56,6 +66,7 @@ export default async function CardsPage({ searchParams }: { searchParams: { tena
                 <th>Card</th>
                 {isOwner && <th>Tenant</th>}
                 <th>User</th>
+                <th>User name</th>
                 <th>Progress</th>
                 <th>Status</th>
                 <th>Issued</th>
@@ -66,7 +77,7 @@ export default async function CardsPage({ searchParams }: { searchParams: { tena
             <tbody>
               {cards.length === 0 && (
                 <tr>
-                  <td colSpan={isOwner ? 8 : 7} className="text-center text-ink-400 py-10">
+                  <td colSpan={isOwner ? 9 : 8} className="text-center text-ink-400 py-10">
                     No cards found.
                   </td>
                 </tr>
@@ -78,6 +89,7 @@ export default async function CardsPage({ searchParams }: { searchParams: { tena
                     <td className="font-mono text-xs text-ink-500">{c.cardId || `#${c.id}`}</td>
                     {isOwner && <td>{c.tenantId}</td>}
                     <td className="font-mono text-xs">{c.userId}</td>
+                    <td>{usernameByUserId.get(c.userId) || '—'}</td>
                     <td>
                       {c.stampCount ?? 0} / {c.stampRequire}
                     </td>

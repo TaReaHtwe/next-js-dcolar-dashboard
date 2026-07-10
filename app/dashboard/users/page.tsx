@@ -56,6 +56,31 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
     take: 200,
   });
 
+  const userIds = users.map((user) => user.userId);
+  const memberships = userIds.length
+    ? await prisma.userTenant.findMany({
+        where: { userId: { in: userIds } },
+        select: { userId: true, tenantId: true },
+      })
+    : [];
+
+  const tenantIds = Array.from(new Set(memberships.map((membership) => membership.tenantId)));
+  const tenants = tenantIds.length
+    ? await prisma.tenant.findMany({
+        where: { tenantId: { in: tenantIds } },
+        select: { tenantId: true, tenantName: true },
+      })
+    : [];
+
+  const tenantNameByTenantId = new Map(tenants.map((tenant) => [tenant.tenantId, tenant.tenantName]));
+  const tenantNameByUserId = new Map<string, string>();
+  for (const membership of memberships) {
+    const tenantName = tenantNameByTenantId.get(membership.tenantId);
+    if (tenantName) {
+      tenantNameByUserId.set(membership.userId, tenantName);
+    }
+  }
+
   return (
     <div>
       <Topbar
@@ -106,6 +131,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
                 <th>Name</th>
                 <th>User ID</th>
                 {isOwner && <th>Role</th>}
+                <th>Tenant name</th>
                 <th>Region</th>
                 <th>Gender</th>
                 <th>Registered</th>
@@ -116,7 +142,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
             <tbody>
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={isOwner ? 8 : 7} className="text-center text-ink-400 py-10">
+                  <td colSpan={isOwner ? 9 : 8} className="text-center text-ink-400 py-10">
                     {isOwner ? 'No users found.' : 'No customers have collected a stamp at your shop yet.'}
                   </td>
                 </tr>
@@ -126,6 +152,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
                   <td className="font-medium text-ink-900">{u.username}</td>
                   <td className="font-mono text-xs text-ink-500">{u.userId}</td>
                   {isOwner && <td className="capitalize">{u.role}</td>}
+                  <td>{tenantNameByUserId.get(u.userId) || '—'}</td>
                   <td>{u.region || '—'}</td>
                   <td>{u.gender || '—'}</td>
                   <td className="text-ink-500">{fmtDate(u.registerDate)}</td>

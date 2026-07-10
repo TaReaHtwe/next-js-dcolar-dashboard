@@ -107,9 +107,6 @@ export default function UserForm({
         <Field label="Region" error={err('region')}>
           <input name="region" defaultValue={initial?.region ?? ''} className="input" />
         </Field>
-        <Field label="Language" error={err('language')}>
-          <input name="language" defaultValue={initial?.language ?? 'eng'} className="input" />
-        </Field>
         <Field label="Profile image path" error={err('image')}>
           <input name="image" defaultValue={initial?.image ?? ''} className="input font-mono text-xs" />
         </Field>
