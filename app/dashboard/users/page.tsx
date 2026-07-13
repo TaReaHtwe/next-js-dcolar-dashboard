@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
+import PaginationControls from '@/components/PaginationControls';
 import { prisma } from '@/lib/prisma';
 import { fmtDate } from '@/lib/format';
+import { parsePageParam, parsePerPageParam, getPageMeta } from '@/lib/pagination';
 import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function UsersPage({ searchParams }: { searchParams: { q?: string; role?: string; status?: string } }) {
+export default async function UsersPage({ searchParams }: { searchParams: { q?: string; role?: string; status?: string; page?: string; perPage?: string } }) {
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
   const q = searchParams.q?.trim() || '';
@@ -29,31 +31,40 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
     }
   }
 
+  const page = parsePageParam(searchParams.page);
+  const perPage = parsePerPageParam(searchParams.perPage);
+
+  const countWhere = {
+    AND: [
+      scopedUserIds !== null ? { userId: { in: scopedUserIds } } : {},
+      q
+        ? {
+            OR: [
+              { username: { contains: q, mode: 'insensitive' } },
+              { userId: { contains: q, mode: 'insensitive' } },
+              { region: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {},
+      role ? { role } : {},
+      status
+        ? status === 'locked'
+          ? { isLock: true }
+          : status === 'deleted'
+            ? { deleteFlag: 1 }
+            : { isLock: false, deleteFlag: { not: 1 } }
+        : {},
+    ],
+  };
+
+  const total = await prisma.user.count({ where: countWhere });
+  const pageMeta = getPageMeta(total, page, perPage);
+
   const users = await prisma.user.findMany({
-    where: {
-      AND: [
-        scopedUserIds !== null ? { userId: { in: scopedUserIds } } : {},
-        q
-          ? {
-              OR: [
-                { username: { contains: q, mode: 'insensitive' } },
-                { userId: { contains: q, mode: 'insensitive' } },
-                { region: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : {},
-        role ? { role } : {},
-        status
-          ? status === 'locked'
-            ? { isLock: true }
-            : status === 'deleted'
-              ? { deleteFlag: 1 }
-              : { isLock: false, deleteFlag: { not: 1 } }
-          : {},
-      ],
-    },
+    where: countWhere,
     orderBy: { id: 'desc' },
-    take: 200,
+    skip: (pageMeta.currentPage - 1) * perPage,
+    take: perPage,
   });
 
   const userIds = users.map((user) => user.userId);
@@ -87,41 +98,54 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
         title={isOwner ? 'Users' : 'Customers'}
         subtitle={
           isOwner
-            ? `${users.length} shown (max 200)`
-            : `${users.length} customer(s) who collected a stamp at your shop`
+            ? `${pageMeta.start}-${pageMeta.end} of ${total}`
+            : `${pageMeta.start}-${pageMeta.end} of ${total} customer(s) who collected a stamp at your shop`
         }
       />
       <div className="p-6 lg:p-8 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <form className="flex flex-1 gap-3 max-w-2xl flex-wrap" action="/dashboard/users">
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Search by name, user ID, or region…"
-              className="input min-w-[220px] flex-1"
-            />
-            {isOwner && (
-              <select name="role" defaultValue={role} className="input max-w-[140px]">
-                <option value="">All roles</option>
-                <option value="owner">Owner</option>
-                <option value="tenant">Tenant</option>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <form className="flex flex-1 flex-wrap gap-3 items-end" action="/dashboard/users">
+              <input
+                name="q"
+                defaultValue={q}
+                placeholder="Search by name, user ID, or region…"
+                className="input min-w-[220px] flex-1"
+              />
+              {isOwner && (
+                <select name="role" defaultValue={role} className="input max-w-[140px]">
+                  <option value="">All roles</option>
+                  <option value="owner">Owner</option>
+                  <option value="tenant">Tenant</option>
+                </select>
+              )}
+              <select name="status" defaultValue={status} className="input max-w-[140px]">
+                <option value="">All status</option>
+                <option value="active">Active</option>
+                <option value="locked">Locked</option>
+                <option value="deleted">Deleted</option>
               </select>
+              <button type="submit" className="btn-ghost border border-ink-200">
+                Filter
+              </button>
+            </form>
+            {isOwner && (
+              <Link href="/dashboard/users/new" className="btn-accent whitespace-nowrap">
+                + New user
+              </Link>
             )}
-            <select name="status" defaultValue={status} className="input max-w-[140px]">
-              <option value="">All status</option>
-              <option value="active">Active</option>
-              <option value="locked">Locked</option>
-              <option value="deleted">Deleted</option>
-            </select>
-            <button type="submit" className="btn-ghost border border-ink-200">
-              Filter
-            </button>
-          </form>
-          {isOwner && (
-            <Link href="/dashboard/users/new" className="btn-accent whitespace-nowrap">
-              + New user
-            </Link>
-          )}
+          </div>
+
+          <div className="flex justify-center">
+            <PaginationControls
+              basePath="/dashboard/users"
+              params={{ q: q || undefined, role: role || undefined, status: status || undefined }}
+              page={pageMeta.currentPage}
+              perPage={perPage}
+              totalPages={pageMeta.totalPages}
+              total={total}
+            />
+          </div>
         </div>
 
         <div className="card overflow-x-auto">

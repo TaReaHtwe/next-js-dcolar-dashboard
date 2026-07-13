@@ -1,11 +1,13 @@
 import Topbar from '@/components/Topbar';
+import PaginationControls from '@/components/PaginationControls';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime } from '@/lib/format';
+import { parsePageParam, parsePerPageParam, getPageMeta } from '@/lib/pagination';
 import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RedemptionsPage({ searchParams }: { searchParams: { tenant?: string } }) {
+export default async function RedemptionsPage({ searchParams }: { searchParams: { tenant?: string; page?: string; perPage?: string } }) {
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
   const tenant = searchParams.tenant?.trim() || '';
@@ -16,22 +18,54 @@ export default async function RedemptionsPage({ searchParams }: { searchParams: 
       : undefined
     : { tenantId: sessionUser.tenantId ?? '__none__' };
 
+  const page = parsePageParam(searchParams.page);
+  const perPage = parsePerPageParam(searchParams.perPage);
+  const total = await prisma.giftRedeemHistory.count({ where });
+  const pageMeta = getPageMeta(total, page, perPage);
+
   const redemptions = await prisma.giftRedeemHistory.findMany({
     where,
     orderBy: { id: 'desc' },
-    take: 200,
+    skip: (pageMeta.currentPage - 1) * perPage,
+    take: perPage,
   });
 
   return (
     <div>
-      <Topbar title="Redemptions" subtitle={`${redemptions.length} shown (max 200)`} />
+      <Topbar title="Redemptions" subtitle={`Showing ${pageMeta.start}-${pageMeta.end} of ${total}`} />
       <div className="p-6 lg:p-8 space-y-5">
-        {isOwner && (
-          <form action="/dashboard/redemptions" className="max-w-md">
-            <input name="tenant" defaultValue={tenant} placeholder="Filter by tenant ID…" className="input" />
-          </form>
-        )}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            {isOwner ? (
+              <form action="/dashboard/redemptions" className="flex flex-1 flex-wrap gap-3 items-end" method="get">
+                <input
+                  name="tenant"
+                  defaultValue={tenant}
+                  placeholder="Filter by tenant ID…"
+                  className="input min-w-[220px] flex-1"
+                />
+                <button type="submit" className="btn-ghost border border-ink-200">
+                  Filter
+                </button>
+              </form>
+            ) : (
+              <div />
+            )}
+          </div>
 
+          <div className="flex justify-center">
+            <PaginationControls
+              basePath="/dashboard/redemptions"
+              params={{ tenant: tenant || undefined }}
+              page={pageMeta.currentPage}
+              perPage={perPage}
+              totalPages={pageMeta.totalPages}
+              total={total}
+            />
+          </div>
+        </div>
+
+      
         <div className="card overflow-x-auto">
           <table className="table-shell">
             <thead>
