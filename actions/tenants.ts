@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/authz';
+import { resolveImagePathField } from '@/lib/upload';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 // For optional numeric fields: z.coerce.number() on `null` becomes 0 (Number(null) === 0),
@@ -43,6 +44,20 @@ export type TenantFormState = {
 export async function createTenant(_prev: TenantFormState, formData: FormData): Promise<TenantFormState> {
   await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
+
+  try {
+    const [cardTemplateFront, cardTemplateBg, stampPath] = await Promise.all([
+      resolveImagePathField(formData, 'cardTemplateFrontFile', 'cardTemplateFront', 'Tenant'),
+      resolveImagePathField(formData, 'cardTemplateBgFile', 'cardTemplateBg', 'Tenant'),
+      resolveImagePathField(formData, 'stampPathFile', 'stampPath', 'Tenant'),
+    ]);
+    if (cardTemplateFront !== undefined) raw.cardTemplateFront = cardTemplateFront;
+    if (cardTemplateBg !== undefined) raw.cardTemplateBg = cardTemplateBg;
+    if (stampPath !== undefined) raw.stampPath = stampPath;
+  } catch (e: any) {
+    return { ok: false, message: e?.message ?? 'Failed to process uploaded image.' };
+  }
+
   const parsed = tenantSchema.safeParse(raw);
 
   if (!parsed.success) {
@@ -89,6 +104,20 @@ export async function updateTenant(
 ): Promise<TenantFormState> {
   await requireAdmin();
   const raw = Object.fromEntries(formData.entries());
+
+  try {
+    const [cardTemplateFront, cardTemplateBg, stampPath] = await Promise.all([
+      resolveImagePathField(formData, 'cardTemplateFrontFile', 'cardTemplateFront', 'Tenant'),
+      resolveImagePathField(formData, 'cardTemplateBgFile', 'cardTemplateBg', 'Tenant'),
+      resolveImagePathField(formData, 'stampPathFile', 'stampPath', 'Tenant'),
+    ]);
+    if (cardTemplateFront !== undefined) raw.cardTemplateFront = cardTemplateFront;
+    if (cardTemplateBg !== undefined) raw.cardTemplateBg = cardTemplateBg;
+    if (stampPath !== undefined) raw.stampPath = stampPath;
+  } catch (e: any) {
+    return { ok: false, message: e?.message ?? 'Failed to process uploaded image.' };
+  }
+
   const parsed = tenantSchema.safeParse(raw);
 
   if (!parsed.success) {

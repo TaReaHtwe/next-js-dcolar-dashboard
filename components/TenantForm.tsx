@@ -144,15 +144,30 @@ export default function TenantForm({
             <option value="generated">Generated</option>
           </select>
         </Field>
-        <Field label="Card front template path" error={err('cardTemplateFront')} full>
-          <input name="cardTemplateFront" defaultValue={initial?.cardTemplateFront} className="input font-mono text-xs" required />
-        </Field>
-        <Field label="Card background template path" error={err('cardTemplateBg')} full>
-          <input name="cardTemplateBg" defaultValue={initial?.cardTemplateBg} className="input font-mono text-xs" required />
-        </Field>
-        <Field label="Stamp icon path" error={err('stampPath')} full>
-          <input name="stampPath" defaultValue={initial?.stampPath} className="input font-mono text-xs" required />
-        </Field>
+        <ImageUploadField
+          label="Card front template"
+          fileFieldName="cardTemplateFrontFile"
+          pathFieldName="cardTemplateFront"
+          currentPath={initial?.cardTemplateFront}
+          error={err('cardTemplateFront')}
+          required
+        />
+        <ImageUploadField
+          label="Card background template"
+          fileFieldName="cardTemplateBgFile"
+          pathFieldName="cardTemplateBg"
+          currentPath={initial?.cardTemplateBg}
+          error={err('cardTemplateBg')}
+          required
+        />
+        <ImageUploadField
+          label="Stamp icon"
+          fileFieldName="stampPathFile"
+          pathFieldName="stampPath"
+          currentPath={initial?.stampPath}
+          error={err('stampPath')}
+          required
+        />
       </Section>
 
       <Section title="Branding & links">
@@ -219,5 +234,67 @@ function SubmitButton({ label }: { label: string }) {
     <button type="submit" disabled={pending} className="btn-accent">
       {pending ? 'Saving…' : label}
     </button>
+  );
+}
+
+function ImageUploadField({
+  label,
+  fileFieldName,
+  pathFieldName,
+  currentPath,
+  error,
+  required,
+}: {
+  label: string;
+  fileFieldName: string;
+  pathFieldName: string;
+  currentPath?: string | null;
+  error?: string;
+  required?: boolean;
+}) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  const previewSrc = preview ?? currentPath ?? null;
+
+  return (
+    <Field label={label} error={error} full>
+      {/* Carries the existing saved path through unchanged when no new file is chosen. */}
+      <input type="hidden" name={pathFieldName} defaultValue={currentPath ?? ''} />
+      <div className="flex items-center gap-4">
+        {previewSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={previewSrc}
+            alt={label}
+            className="h-32 w-64 rounded object-cover border border-ink-200 bg-ink-50 shrink-0"
+          />
+        ) : (
+          <div className="h-32 w-64 rounded border border-dashed border-ink-200 shrink-0" />
+        )}
+        <div className="flex-1 min-w-0">
+          <input
+            type="file"
+            name={fileFieldName}
+            accept="image/*"
+            className="input text-xs"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              setFileName(file?.name ?? null);
+              setPreview(file ? URL.createObjectURL(file) : null);
+            }}
+          />
+          <p className="text-xs text-ink-400 mt-1 truncate">
+            {fileName
+              ? `New file selected: ${fileName} — will be uploaded on save.`
+              : currentPath
+              ? `Current: ${currentPath}`
+              : required
+              ? 'No image uploaded yet — choose a file.'
+              : 'No image uploaded.'}
+          </p>
+        </div>
+      </div>
+    </Field>
   );
 }
