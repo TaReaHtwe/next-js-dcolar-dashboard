@@ -8,20 +8,6 @@ import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 
-function normalizeGiftStatus(value: string) {
-  const normalized = value.trim().toLowerCase();
-
-  if (normalized === 'active' || normalized === '0') {
-    return '0';
-  }
-
-  if (normalized === 'inactive' || normalized === '1') {
-    return '1';
-  }
-
-  return '0';
-}
-
 const giftSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().min(1, 'Description is required'),
@@ -41,26 +27,17 @@ export async function createGift(_prev: GiftFormState, formData: FormData): Prom
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
 
   const data = parsed.data;
-  const giftStatus = normalizeGiftStatus(data.giftStatus);
 
   try {
-    const latestGift = await prisma.gift.findFirst({
-      orderBy: { id: 'desc' },
-      select: { id: true },
-    });
-
-    const nextId = (latestGift?.id ?? 0) + 1;
-
     const gift = await prisma.gift.create({
       data: {
-        id: nextId,
         name: data.name,
         description: data.description,
         tenantId: data.tenantId,
         requireCard: data.requireCard,
         giftImage: data.giftImage,
-        giftStatus,
-        giftId: String(nextId),
+        giftStatus: data.giftStatus,
+        giftId: data.giftId ?? null,
         createdAt: new Date(),
       },
     });
@@ -83,14 +60,6 @@ export async function updateGift(
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
 
   const data = parsed.data;
-  const giftStatus = normalizeGiftStatus(data.giftStatus);
-
-  const existingGift = await prisma.gift.findUnique({
-    where: { id },
-    select: { giftId: true },
-  });
-
-  const giftId = data.giftId ?? existingGift?.giftId ?? null;
 
   try {
     await prisma.gift.update({
@@ -101,8 +70,8 @@ export async function updateGift(
         tenantId: data.tenantId,
         requireCard: data.requireCard,
         giftImage: data.giftImage,
-        giftStatus,
-        giftId,
+        giftStatus: data.giftStatus,
+        giftId: data.giftId ?? null,
       },
     });
     revalidatePath('/dashboard/gifts');

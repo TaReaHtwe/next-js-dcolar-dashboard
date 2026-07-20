@@ -16,20 +16,6 @@ type GiftInitial = {
 
 const initialState: GiftFormState = { ok: false };
 
-function getGiftStatusValue(value?: string) {
-  const normalized = value?.trim().toLowerCase();
-
-  if (normalized === 'active' || normalized === '0') {
-    return '0';
-  }
-
-  if (normalized === 'inactive' || normalized === '1') {
-    return '1';
-  }
-
-  return '0';
-}
-
 export default function GiftForm({
   action,
   tenants,
@@ -91,11 +77,12 @@ export default function GiftForm({
         <Field label="Image path" error={err('giftImage')} full hint="e.g. /img_src/Gift/shop/gift1.jpg">
           <input name="giftImage" defaultValue={initial?.giftImage} className="input font-mono text-xs" required />
         </Field>
-        <Field label="Status" error={err('giftStatus')}>
-          <select name="giftStatus" defaultValue={getGiftStatusValue(initial?.giftStatus)} className="input" required>
-            <option value="0">Active (0)</option>
-            <option value="1">Inactive (1)</option>
-          </select>
+        <Field
+          label="Status"
+          error={err('giftStatus')}
+          hint={`Stored as a raw code in the DB (existing data uses "0"). Confirm the convention your app expects before changing it.`}
+        >
+          <input name="giftStatus" defaultValue={initial?.giftStatus ?? '0'} className="input font-mono" maxLength={15} required />
         </Field>
         <Field label="External gift ID" error={err('giftId')} hint="optional">
           <input name="giftId" defaultValue={initial?.giftId ?? ''} className="input font-mono" />

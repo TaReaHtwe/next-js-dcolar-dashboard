@@ -14,14 +14,9 @@ export default async function TenantDetailPage({ params }: { params: { id: strin
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
-  const [tenant, categories, templates] = await Promise.all([
+  const [tenant, categories] = await Promise.all([
     prisma.tenant.findUnique({ where: { id } }),
     prisma.businessCategory.findMany({ orderBy: { name: 'asc' } }),
-    prisma.cardTemplateMaster.findMany({
-      where: { templateId: { not: null } },
-      select: { templateId: true, stampCount: true },
-      orderBy: { id: 'asc' },
-    }),
   ]);
 
   if (!tenant) notFound();
@@ -58,7 +53,6 @@ export default async function TenantDetailPage({ params }: { params: { id: strin
         <TenantForm
           action={updateTenant.bind(null, id)}
           categories={categories}
-          templates={templates}
           readOnly={readOnly}
           initial={{
             tenantId: tenant.tenantId,

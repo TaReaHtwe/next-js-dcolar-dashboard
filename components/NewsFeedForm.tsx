@@ -3,7 +3,8 @@
 import { useFormState, useFormStatus } from 'react-dom';
 import type { NewsFeedFormState } from '@/actions/news-feed';
 
-type NewsFeedInitial = {
+type Tenant = { tenantId: string; tenantName: string };
+type PostInitial = {
   title: string;
   image: string;
   body: string;
@@ -18,13 +19,13 @@ const initialState: NewsFeedFormState = { ok: false };
 
 export default function NewsFeedForm({
   action,
-  tenants = [],
+  tenants,
   initial,
   submitLabel = 'Save',
 }: {
   action: (prevState: NewsFeedFormState, formData: FormData) => Promise<NewsFeedFormState>;
-  tenants?: { tenantId: string; tenantName: string }[];
-  initial?: Partial<NewsFeedInitial>;
+  tenants: Tenant[];
+  initial?: Partial<PostInitial>;
   submitLabel?: string;
 }) {
   const [state, formAction] = useFormState(action, initialState);
@@ -38,54 +39,58 @@ export default function NewsFeedForm({
         </div>
       )}
 
-      <fieldset className="card p-6 grid gap-4">
+      <div className="card p-6 grid sm:grid-cols-2 gap-4">
         <Field label="Title" error={err('title')} full>
           <input name="title" defaultValue={initial?.title} className="input" required />
         </Field>
-
-        <Field label="Image path" error={err('image')} full hint="Example: /img_src/news/banner.jpg">
-          <input name="image" defaultValue={initial?.image} className="input font-mono text-xs" required />
-        </Field>
-
         <Field label="Body" error={err('body')} full>
           <textarea name="body" defaultValue={initial?.body} rows={5} className="input" required />
         </Field>
-
-        <Field label="Link URL" error={err('url')} hint="Optional">
+        <Field label="Image path" error={err('image')} full hint="e.g. /img_src/News/promo1.jpg">
+          <input name="image" defaultValue={initial?.image} className="input font-mono text-xs" required />
+        </Field>
+        <Field label="Link URL" error={err('url')} full hint="optional — where tapping the post sends the user">
           <input name="url" defaultValue={initial?.url ?? ''} className="input" />
         </Field>
-
-        <Field label="Tenant" error={err('tenantId')} hint="Optional, leave blank for all tenants">
+        <Field label="Audience" error={err('tenantId')} hint="leave blank to show to every tenant's customers">
           <select name="tenantId" defaultValue={initial?.tenantId ?? ''} className="input">
             <option value="">All tenants</option>
-            {tenants.map((tenant) => (
-              <option key={tenant.tenantId} value={tenant.tenantId}>
-                {tenant.tenantName} ({tenant.tenantId})
+            {tenants.map((t) => (
+              <option key={t.tenantId} value={t.tenantId}>
+                {t.tenantName} ({t.tenantId})
               </option>
             ))}
           </select>
         </Field>
-
-        <Field label="Banner" error={err('isBanner')}>
-          <label className="flex items-center gap-2 text-sm text-ink-600">
-            <input
-              type="checkbox"
-              name="isBanner"
-              defaultChecked={Boolean(initial?.isBanner)}
-              className="h-4 w-4 rounded border-ink-300"
-            />
-            Mark as banner post
+        <div className="flex items-center gap-2 pt-6">
+          <input
+            type="checkbox"
+            id="isBanner"
+            name="isBanner"
+            defaultChecked={initial?.isBanner ?? false}
+            className="h-4 w-4 rounded border-ink-300"
+          />
+          <label htmlFor="isBanner" className="text-sm text-ink-700">
+            Feature as a banner
           </label>
+        </div>
+        <Field label="Display date" error={err('displayDate')} hint="when this post starts showing, optional">
+          <input
+            type="date"
+            name="displayDate"
+            defaultValue={initial?.displayDate ? initial.displayDate.slice(0, 10) : ''}
+            className="input"
+          />
         </Field>
-
-        <Field label="Display date" error={err('displayDate')}>
-          <input type="datetime-local" name="displayDate" defaultValue={initial?.displayDate ?? ''} className="input" />
+        <Field label="End date" error={err('endDate')} hint="when this post stops showing, optional">
+          <input
+            type="date"
+            name="endDate"
+            defaultValue={initial?.endDate ? initial.endDate.slice(0, 10) : ''}
+            className="input"
+          />
         </Field>
-
-        <Field label="End date" error={err('endDate')}>
-          <input type="datetime-local" name="endDate" defaultValue={initial?.endDate ?? ''} className="input" />
-        </Field>
-      </fieldset>
+      </div>
 
       <SubmitButton label={submitLabel} />
     </form>

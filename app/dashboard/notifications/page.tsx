@@ -1,39 +1,15 @@
 import Topbar from '@/components/Topbar';
-import PaginationControls from '@/components/PaginationControls';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime, truncate } from '@/lib/format';
-import { parsePageParam, parsePerPageParam, getPageMeta } from '@/lib/pagination';
 import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NotificationsPage({ searchParams }: { searchParams: { templatePage?: string; templatePerPage?: string; historyPage?: string; historyPerPage?: string } }) {
+export default async function NotificationsPage() {
   await requireAdmin();
-
-  const templatePage = parsePageParam(searchParams.templatePage);
-  const templatePerPage = parsePerPageParam(searchParams.templatePerPage);
-  const historyPage = parsePageParam(searchParams.historyPage);
-  const historyPerPage = parsePerPageParam(searchParams.historyPerPage);
-
-  const [templateTotal, historyTotal] = await Promise.all([
-    prisma.notiTemplate.count(),
-    prisma.noticeHistory.count(),
-  ]);
-
-  const templateMeta = getPageMeta(templateTotal, templatePage, templatePerPage);
-  const historyMeta = getPageMeta(historyTotal, historyPage, historyPerPage);
-
   const [templates, history] = await Promise.all([
-    prisma.notiTemplate.findMany({
-      orderBy: { id: 'desc' },
-      skip: (templateMeta.currentPage - 1) * templatePerPage,
-      take: templatePerPage,
-    }),
-    prisma.noticeHistory.findMany({
-      orderBy: { id: 'desc' },
-      skip: (historyMeta.currentPage - 1) * historyPerPage,
-      take: historyPerPage,
-    }),
+    prisma.notiTemplate.findMany({ orderBy: { id: 'desc' }, take: 100 }),
+    prisma.noticeHistory.findMany({ orderBy: { id: 'desc' }, take: 100 }),
   ]);
 
   return (
@@ -41,19 +17,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <Topbar title="Notifications" subtitle="Push templates and send history" />
       <div className="p-6 lg:p-8 space-y-8">
         <section>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-            <h2 className="font-semibold text-ink-900">Templates</h2>
-            <PaginationControls
-              basePath="/dashboard/notifications"
-              params={{ historyPage: String(historyMeta.currentPage), historyPerPage: String(historyPerPage) }}
-              page={templateMeta.currentPage}
-              perPage={templatePerPage}
-              totalPages={templateMeta.totalPages}
-              total={templateTotal}
-              pageParam="templatePage"
-              perPageParam="templatePerPage"
-            />
-          </div>
+          <h2 className="font-semibold text-ink-900 mb-3">Templates</h2>
           <div className="card overflow-x-auto">
             <table className="table-shell">
               <thead>
@@ -90,19 +54,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-            <h2 className="font-semibold text-ink-900">Send history</h2>
-            <PaginationControls
-              basePath="/dashboard/notifications"
-              params={{ templatePage: String(templateMeta.currentPage), templatePerPage: String(templatePerPage) }}
-              page={historyMeta.currentPage}
-              perPage={historyPerPage}
-              totalPages={historyMeta.totalPages}
-              total={historyTotal}
-              pageParam="historyPage"
-              perPageParam="historyPerPage"
-            />
-          </div>
+          <h2 className="font-semibold text-ink-900 mb-3">Send history</h2>
           <div className="card overflow-x-auto">
             <table className="table-shell">
               <thead>

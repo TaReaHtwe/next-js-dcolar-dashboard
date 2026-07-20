@@ -4,6 +4,3 @@ node_modules
 .env.local
 *.log
 .DS_Store
-
-# Uploaded images saved by the app at runtime (see lib/upload.ts)
-/public/img_src/

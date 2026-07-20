@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
-import PaginationControls from '@/components/PaginationControls';
 import { prisma } from '@/lib/prisma';
 import { fmtDate } from '@/lib/format';
-import { parsePageParam, parsePerPageParam, getPageMeta } from '@/lib/pagination';
 import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
@@ -11,62 +9,36 @@ export const dynamic = 'force-dynamic';
 export default async function TenantsPage({
   searchParams,
 }: {
-  searchParams: { q?: string; category?: string; page?: string; perPage?: string };
+  searchParams: { q?: string; category?: string };
 }) {
   await requireAdmin();
 
   const q = searchParams.q?.trim() || '';
   const categoryId = searchParams.category ? Number(searchParams.category) : undefined;
 
-  const page = parsePageParam(searchParams.page);
-  const perPage = parsePerPageParam(searchParams.perPage);
-
-  const countPromise = prisma.tenant.count({
-    where: {
-      AND: [
-        q
-          ? {
-              OR: [
-                { tenantName: { contains: q, mode: 'insensitive' } },
-                { tenantId: { contains: q, mode: 'insensitive' } },
-                { tenantPh: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : {},
-        categoryId ? { businessCategoryId: categoryId } : {},
-      ],
-    },
-  });
-
-  const [total, categories] = await Promise.all([
-    countPromise,
+  const [tenants, categories] = await Promise.all([
+    prisma.tenant.findMany({
+      where: {
+        AND: [
+          q
+            ? {
+                OR: [
+                  { tenantName: { contains: q, mode: 'insensitive' } },
+                  { tenantId: { contains: q, mode: 'insensitive' } },
+                  { tenantPh: { contains: q, mode: 'insensitive' } },
+                ],
+              }
+            : {},
+          categoryId ? { businessCategoryId: categoryId } : {},
+        ],
+      },
+      include: {
+        businessCategory: true,
+      },
+      orderBy: { id: 'desc' },
+    }),
     prisma.businessCategory.findMany({ orderBy: { name: 'asc' } }),
   ]);
-
-  const pageMeta = getPageMeta(total, page, perPage);
-
-  const tenants = await prisma.tenant.findMany({
-    where: {
-      AND: [
-        q
-          ? {
-              OR: [
-                { tenantName: { contains: q, mode: 'insensitive' } },
-                { tenantId: { contains: q, mode: 'insensitive' } },
-                { tenantPh: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : {},
-        categoryId ? { businessCategoryId: categoryId } : {},
-      ],
-    },
-    include: {
-      businessCategory: true,
-    },
-    orderBy: { id: 'desc' },
-    skip: (pageMeta.currentPage - 1) * perPage,
-    take: perPage,
-  });
 
   // branch counts per tenant (string tenant_id join, not a real FK)
   const branchCounts = await prisma.tenantAddress.groupBy({
@@ -107,15 +79,6 @@ export default async function TenantsPage({
             + New tenant
           </Link>
         </div>
-
-        <PaginationControls
-          basePath="/dashboard/tenants"
-          params={{ q: q || undefined, category: searchParams.category || undefined }}
-          page={pageMeta.currentPage}
-          perPage={perPage}
-          totalPages={pageMeta.totalPages}
-          total={total}
-        />
 
         <div className="card overflow-x-auto">
           <table className="table-shell">

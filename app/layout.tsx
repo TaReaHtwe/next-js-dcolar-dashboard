@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'DCOLAR Dashboard',
+  title: 'dcolar — Merchant Console',
   description: 'Admin dashboard for the dcolar loyalty stamp-card platform',
 };
 

@@ -3,31 +3,33 @@ import Topbar from '@/components/Topbar';
 import NewsFeedForm from '@/components/NewsFeedForm';
 import NewsFeedDangerZone from '@/components/NewsFeedDangerZone';
 import { prisma } from '@/lib/prisma';
-import { updateNewsFeed } from '@/actions/news-feed';
+import { updateNewsFeedPost } from '@/actions/news-feed';
 import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewsFeedDetailPage({ params }: { params: { id: string } }) {
+export default async function NewsFeedPostDetailPage({ params }: { params: { id: string } }) {
   await requireAdmin();
+
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
 
-  const post = await prisma.newsFeed.findUnique({ where: { id } });
+  const [post, tenants] = await Promise.all([
+    prisma.newsFeed.findUnique({ where: { id } }),
+    prisma.tenant.findMany({
+      where: { deleteFlag: { not: 1 } },
+      orderBy: { tenantName: 'asc' },
+      select: { tenantId: true, tenantName: true },
+    }),
+  ]);
   if (!post) notFound();
-
-  const tenants = await prisma.tenant.findMany({
-    where: { deleteFlag: { not: 1 } },
-    orderBy: { tenantName: 'asc' },
-    select: { tenantId: true, tenantName: true },
-  });
 
   return (
     <div>
-      <Topbar title={post.title} subtitle={`Post #${post.id}`} />
+      <Topbar title={post.title} subtitle={post.tenantId ? `Audience: ${post.tenantId}` : 'Audience: all tenants'} />
       <div className="p-6 lg:p-8 max-w-2xl space-y-6">
         <NewsFeedForm
-          action={updateNewsFeed.bind(null, id)}
+          action={updateNewsFeedPost.bind(null, id)}
           tenants={tenants}
           initial={{
             title: post.title,
@@ -35,14 +37,14 @@ export default async function NewsFeedDetailPage({ params }: { params: { id: str
             body: post.body,
             url: post.url,
             tenantId: post.tenantId,
-            isBanner: Boolean(post.isBanner),
-            displayDate: post.displayDate ? new Date(post.displayDate).toISOString().slice(0, 16) : null,
-            endDate: post.endDate ? new Date(post.endDate).toISOString().slice(0, 16) : null,
+            isBanner: !!post.isBanner,
+            displayDate: post.displayDate ? post.displayDate.toISOString() : null,
+            endDate: post.endDate ? post.endDate.toISOString() : null,
           }}
           submitLabel="Save changes"
         />
 
-        <NewsFeedDangerZone id={post.id} isDisabled={post.deleteFlag === 1} />
+        <NewsFeedDangerZone id={post.id} hidden={post.deleteFlag === 1} />
       </div>
     </div>
   );

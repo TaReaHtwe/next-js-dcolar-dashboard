@@ -61,7 +61,11 @@ render differently.
   - Admin: full CRUD at `/dashboard/cards`
   - Tenant staff: read-only, scoped to their own tenant's cards
 - **Redemptions** — Admin sees all, Tenant staff sees only their own shop's.
-- **News Feed / Notifications / Master Data** (Business Categories, Card
+- **News Feed** — full CRUD at `/dashboard/news-feed`, Admin only.
+  Create/edit posts (title, body, image path, optional link URL, optional
+  single-tenant audience or "all tenants", banner flag, display/end dates).
+  Hide (soft-delete via `delete_flag`) or permanently delete.
+- **Notifications / Master Data** (Business Categories, Card
   Templates) — Admin only; not shown to Tenant staff at all.
 
 ## Getting started
@@ -117,6 +121,7 @@ actions/
   users.ts                   server actions: user CRUD (bcrypt hashing)
   gifts.ts                   server actions: gift CRUD
   cards.ts                   server actions: stamp card CRUD
+  news-feed.ts                server actions: news feed post CRUD
 components/                  Sidebar, Topbar, forms, panels, danger zones
 lib/
   prisma.ts                  Prisma client singleton

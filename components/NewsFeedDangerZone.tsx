@@ -1,32 +1,34 @@
 'use client';
 
 import { useTransition } from 'react';
-import { deleteNewsFeed, toggleNewsFeedEnabled } from '@/actions/news-feed';
+import { toggleNewsFeedPostVisible, deleteNewsFeedPost } from '@/actions/news-feed';
 
-export default function NewsFeedDangerZone({ id, isDisabled }: { id: number; isDisabled: boolean }) {
-  const [isPending, startTransition] = useTransition();
+export default function NewsFeedDangerZone({ id, hidden }: { id: number; hidden: boolean }) {
+  const [pending, startTransition] = useTransition();
 
   return (
-    <div className="card p-6 space-y-4">
-      <div>
-        <h3 className="font-semibold text-ink-900">Danger zone</h3>
-        <p className="text-sm text-ink-500">Remove this post or toggle its visibility.</p>
-      </div>
-
+    <div className="card p-6 border-danger/20">
+      <h3 className="font-semibold text-ink-900 mb-1">Danger zone</h3>
+      <p className="text-sm text-ink-500 mb-4">
+        Hiding a post sets <code className="font-mono">delete_flag</code> without losing it. Deleting
+        removes the row permanently.
+      </p>
       <div className="flex flex-wrap gap-3">
         <button
-          type="button"
-          className="btn-muted"
-          disabled={isPending}
-          onClick={() => startTransition(() => toggleNewsFeedEnabled(id, !isDisabled))}
+          disabled={pending}
+          className={hidden ? 'btn-primary' : 'btn-ghost border border-ink-200'}
+          onClick={() => startTransition(() => toggleNewsFeedPostVisible(id, !hidden))}
         >
-          {isDisabled ? 'Enable post' : 'Disable post'}
+          {hidden ? 'Make live again' : 'Hide post'}
         </button>
         <button
-          type="button"
+          disabled={pending}
           className="btn-danger"
-          disabled={isPending}
-          onClick={() => startTransition(() => deleteNewsFeed(id))}
+          onClick={() => {
+            if (confirm('Permanently delete this post? This cannot be undone.')) {
+              startTransition(() => deleteNewsFeedPost(id));
+            }
+          }}
         >
           Delete post
         </button>

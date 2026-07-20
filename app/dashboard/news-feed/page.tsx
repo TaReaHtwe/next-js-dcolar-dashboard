@@ -1,45 +1,26 @@
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
-import PaginationControls from '@/components/PaginationControls';
 import { prisma } from '@/lib/prisma';
 import { fmtDate, truncate } from '@/lib/format';
-import { parsePageParam, parsePerPageParam, getPageMeta } from '@/lib/pagination';
 import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewsFeedPage({ searchParams }: { searchParams: { page?: string; perPage?: string } }) {
+export default async function NewsFeedPage() {
   await requireAdmin();
-  const page = parsePageParam(searchParams.page);
-  const perPage = parsePerPageParam(searchParams.perPage);
-  const total = await prisma.newsFeed.count();
-  const pageMeta = getPageMeta(total, page, perPage);
-
   const posts = await prisma.newsFeed.findMany({
     orderBy: { id: 'desc' },
-    skip: (pageMeta.currentPage - 1) * perPage,
-    take: perPage,
+    take: 200,
   });
 
   return (
     <div>
-      <Topbar title="News Feed" subtitle={`${total} posts`} />
+      <Topbar title="News Feed" subtitle={`${posts.length} posts`} />
       <div className="p-6 lg:p-8 space-y-5">
         <div className="flex justify-end">
-          <Link href="/dashboard/news-feed/new" className="btn-accent whitespace-nowrap">
+          <Link href="/dashboard/news-feed/new" className="btn-accent">
             + New post
           </Link>
-        </div>
-
-        <div className="flex justify-center">
-          <PaginationControls
-            basePath="/dashboard/news-feed"
-            params={{}}
-            page={pageMeta.currentPage}
-            perPage={perPage}
-            totalPages={pageMeta.totalPages}
-            total={total}
-          />
         </div>
 
         <div className="card overflow-x-auto">
@@ -59,7 +40,7 @@ export default async function NewsFeedPage({ searchParams }: { searchParams: { p
             <tbody>
               {posts.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="text-center text-ink-400 py-10">
+                  <td colSpan={8} className="text-center text-ink-400 py-10">
                     No posts yet.
                   </td>
                 </tr>

@@ -16,7 +16,6 @@ const baseUserFields = {
   username: z.string().min(1, 'Name is required').max(255),
   userId: z.string().min(1, 'User ID is required').max(100),
   role: z.enum(ROLES, { errorMap: () => ({ message: 'Choose a role' }) }),
-  tenantId: z.preprocess(emptyToNull, z.string().nullable().optional()),
   dateOfBirth: z.string().min(1, 'Date of birth is required'),
   gender: z.preprocess(emptyToNull, z.string().nullable().optional()),
   region: z.preprocess(emptyToNull, z.string().nullable().optional()),
@@ -70,17 +69,6 @@ export async function createUser(_prev: UserFormState, formData: FormData): Prom
         deleteFlag: 0,
       },
     });
-
-    if (data.role === 'tenant' && data.tenantId) {
-      await prisma.userTenant.create({
-        data: {
-          userId: user.userId,
-          tenantId: data.tenantId,
-        },
-      });
-    } else {
-      await prisma.userTenant.deleteMany({ where: { userId: user.userId } });
-    }
     revalidatePath('/dashboard/users');
     redirect(`/dashboard/users/${user.id}`);
   } catch (e: any) {
@@ -123,18 +111,6 @@ export async function updateUser(
         ...(data.password ? { passwordHash: await bcrypt.hash(data.password, 10) } : {}),
       },
     });
-
-    if (data.role === 'tenant' && data.tenantId) {
-      await prisma.userTenant.deleteMany({ where: { userId: existing?.userId ?? '' } });
-      await prisma.userTenant.create({
-        data: {
-          userId: data.userId,
-          tenantId: data.tenantId,
-        },
-      });
-    } else {
-      await prisma.userTenant.deleteMany({ where: { userId: data.userId } });
-    }
     revalidatePath('/dashboard/users');
     revalidatePath(`/dashboard/users/${id}`);
     return { ok: true, message: 'Saved.' };
