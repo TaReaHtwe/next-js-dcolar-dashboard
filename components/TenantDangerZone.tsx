@@ -24,12 +24,12 @@ export default function TenantDangerZone({ id, disabled }: { id: number; disable
           disabled={pending}
           className="btn-danger"
           onClick={() => {
-            if (confirm('Permanently delete this tenant? This cannot be undone.')) {
+            if (confirm('Archive this tenant? Existing history is retained.')) {
               startTransition(() => deleteTenant(id));
             }
           }}
         >
-          Delete tenant
+          Archive tenant
         </button>
       </div>
     </div>

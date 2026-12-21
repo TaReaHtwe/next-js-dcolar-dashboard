@@ -1,3 +1,5 @@
+import ListPager from '@/components/ListPager';
+import {parsePageParam} from '@/lib/pagination';
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
@@ -6,7 +8,9 @@ import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function UsersPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function UsersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ page?:string; q?: string }> }) {
+  const searchParams=await searchParamsPromise;
+  const page=parsePageParam(searchParams.page);
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
   const q = searchParams.q?.trim() || '';
@@ -43,7 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
       ],
     },
     orderBy: { id: 'desc' },
-    take: 200,
+    take: 51, skip:(page-1)*50,
   });
 
   return (
@@ -52,7 +56,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
         title={isOwner ? 'Users' : 'Customers'}
         subtitle={
           isOwner
-            ? `${users.length} shown (max 200)`
+            ? `${users.length} on this page (up to 50)`
             : `${users.length} customer(s) who collected a stamp at your shop`
         }
       />
@@ -73,6 +77,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
           )}
         </div>
 
+        <ListPager page={page} hasNext={users.length>50} params={searchParams}/>
         <div className="card overflow-x-auto">
           <table className="table-shell">
             <thead>
@@ -95,7 +100,7 @@ export default async function UsersPage({ searchParams }: { searchParams: { q?: 
                   </td>
                 </tr>
               )}
-              {users.map((u) => (
+              {users.slice(0,50).map((u) => (
                 <tr key={u.id}>
                   <td className="font-medium text-ink-900">{u.username}</td>
                   <td className="font-mono text-xs text-ink-500">{u.userId}</td>

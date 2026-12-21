@@ -1,6 +1,8 @@
 'use client';
+import ImageField from './ImageField';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { UserFormState } from '@/actions/users';
 
 type UserInitial = {
@@ -30,7 +32,7 @@ export default function UserForm({
   isEdit?: boolean;
   readOnly?: boolean;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
@@ -51,7 +53,7 @@ export default function UserForm({
           <input name="username" defaultValue={initial?.username} className="input" required />
         </Field>
         <Field label="User ID (login / phone)" error={err('userId')}>
-          <input name="userId" defaultValue={initial?.userId} className="input font-mono" required />
+          <input name="userId" readOnly={isEdit} defaultValue={initial?.userId} className="input font-mono" required />
         </Field>
         <Field label="Role" error={err('role')}>
           <select name="role" defaultValue={initial?.role ?? 'client'} className="input" required>
@@ -84,10 +86,10 @@ export default function UserForm({
           <input name="language" defaultValue={initial?.language ?? 'eng'} className="input" />
         </Field>
         <Field label="Profile image path" error={err('image')}>
-          <input name="image" defaultValue={initial?.image ?? ''} className="input font-mono text-xs" />
+          <ImageField name="image" initial={initial?.image}/>
         </Field>
         <Field label={isEdit ? 'New password (leave blank to keep current)' : 'Password'} error={err('password')}>
-          <input type="password" name="password" className="input" required={!isEdit} minLength={6} />
+          <input type="password" name="password" className="input" required={!isEdit} minLength={8} />
         </Field>
         <div className="flex items-center gap-2 pt-6">
           <input

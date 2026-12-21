@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -12,7 +13,7 @@ const giftSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   description: z.string().min(1, 'Description is required'),
   tenantId: z.string().min(1, 'Tenant is required').max(100),
-  requireCard: z.coerce.number().int().min(1, 'Must require at least 1 stamp'),
+  requireCard: z.coerce.number().int().min(1, 'Must require at least 1 completed card'),
   giftImage: z.string().min(1, 'Image path is required').max(255),
   giftStatus: z.string().min(1).max(15),
   giftId: z.preprocess(emptyToNull, z.string().nullable().optional()),
@@ -29,7 +30,7 @@ export async function createGift(_prev: GiftFormState, formData: FormData): Prom
   const data = parsed.data;
 
   try {
-    const gift = await prisma.gift.create({
+    const gift = await mutate('gift','create',{
       data: {
         name: data.name,
         description: data.description,
@@ -62,7 +63,7 @@ export async function updateGift(
   const data = parsed.data;
 
   try {
-    await prisma.gift.update({
+    await mutate('gift','update',{
       where: { id },
       data: {
         name: data.name,
@@ -84,7 +85,7 @@ export async function updateGift(
 
 export async function deleteGift(id: number) {
   await requireAdmin();
-  await prisma.gift.delete({ where: { id } });
+  await mutate('gift','delete',{ where: { id } });
   revalidatePath('/dashboard/gifts');
   redirect('/dashboard/gifts');
 }

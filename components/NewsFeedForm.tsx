@@ -1,6 +1,8 @@
 'use client';
+import ImageField from './ImageField';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { NewsFeedFormState } from '@/actions/news-feed';
 
 type Tenant = { tenantId: string; tenantName: string };
@@ -28,7 +30,7 @@ export default function NewsFeedForm({
   initial?: Partial<PostInitial>;
   submitLabel?: string;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
@@ -47,7 +49,7 @@ export default function NewsFeedForm({
           <textarea name="body" defaultValue={initial?.body} rows={5} className="input" required />
         </Field>
         <Field label="Image path" error={err('image')} full hint="e.g. /img_src/News/promo1.jpg">
-          <input name="image" defaultValue={initial?.image} className="input font-mono text-xs" required />
+          <ImageField name="image" initial={initial?.image}/>
         </Field>
         <Field label="Link URL" error={err('url')} full hint="optional — where tapping the post sends the user">
           <input name="url" defaultValue={initial?.url ?? ''} className="input" />

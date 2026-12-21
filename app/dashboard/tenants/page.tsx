@@ -1,3 +1,5 @@
+import ListPager from '@/components/ListPager';
+import {parsePageParam} from '@/lib/pagination';
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
@@ -7,17 +9,19 @@ import { requireAdmin } from '@/lib/authz';
 export const dynamic = 'force-dynamic';
 
 export default async function TenantsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { q?: string; category?: string };
+  searchParams: Promise<{ page?:string; q?: string; category?: string }>;
 }) {
+  const searchParams=await searchParamsPromise;
+  const page=parsePageParam(searchParams.page);
   await requireAdmin();
 
   const q = searchParams.q?.trim() || '';
   const categoryId = searchParams.category ? Number(searchParams.category) : undefined;
 
   const [tenants, categories] = await Promise.all([
-    prisma.tenant.findMany({
+    prisma.tenant.findMany({take:51,skip:(page-1)*50,
       where: {
         AND: [
           q
@@ -80,6 +84,7 @@ export default async function TenantsPage({
           </Link>
         </div>
 
+        <ListPager page={page} hasNext={tenants.length>50} params={searchParams}/>
         <div className="card overflow-x-auto">
           <table className="table-shell">
             <thead>
@@ -102,7 +107,7 @@ export default async function TenantsPage({
                   </td>
                 </tr>
               )}
-              {tenants.map((t) => (
+              {tenants.slice(0,50).map((t) => (
                 <tr key={t.id}>
                   <td className="font-medium text-ink-900">{t.tenantName}</td>
                   <td className="font-mono text-xs text-ink-500">{t.tenantId}</td>

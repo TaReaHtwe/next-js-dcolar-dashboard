@@ -11,7 +11,7 @@ export default function UserDangerZone({ id, disabled }: { id: number; disabled:
       <h3 className="font-semibold text-ink-900 mb-1">Danger zone</h3>
       <p className="text-sm text-ink-500 mb-4">
         Disabling hides the account (soft delete via <code className="font-mono">delete_flag</code>).
-        Deleting removes the row permanently.
+        Archiving retains transaction history.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -25,12 +25,12 @@ export default function UserDangerZone({ id, disabled }: { id: number; disabled:
           disabled={pending}
           className="btn-danger"
           onClick={() => {
-            if (confirm('Permanently delete this user? This cannot be undone.')) {
+            if (confirm('Archive this user? Existing history is retained.')) {
               startTransition(() => deleteUser(id));
             }
           }}
         >
-          Delete user
+          Archive user
         </button>
       </div>
     </div>

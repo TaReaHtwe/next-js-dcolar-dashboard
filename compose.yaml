@@ -1,0 +1,16 @@
+services:
+  dashboard:
+    build: .
+    image: dcolar-dashboard:local
+    container_name: dcolar-dashboard
+    env_file: .env.local
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - dcolar-local
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+networks:
+  dcolar-local:
+    external: true

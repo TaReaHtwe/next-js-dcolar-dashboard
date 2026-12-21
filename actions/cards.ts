@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
 
 const cardSchema = z.object({
+  reason: z.string().trim().min(5, 'Explain this card adjustment'),
   tenantId: z.string().min(1, 'Tenant is required').max(100),
   userId: z.string().min(1, 'Customer user ID is required').max(100),
   templateId: z.string().min(1, 'Template is required').max(255),
@@ -30,7 +32,8 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   const data = parsed.data;
 
   try {
-    const card = await prisma.card.create({
+    const card = await mutate('card','create',{
+      reason: data.reason,
       data: {
         tenantId: data.tenantId,
         userId: data.userId,
@@ -65,7 +68,8 @@ export async function updateCard(
   const data = parsed.data;
 
   try {
-    await prisma.card.update({
+    await mutate('card','update',{
+      reason: data.reason,
       where: { id },
       data: {
         tenantId: data.tenantId,
@@ -89,7 +93,7 @@ export async function updateCard(
 
 export async function deleteCard(id: number) {
   await requireAdmin();
-  await prisma.card.delete({ where: { id } });
+  await mutate('card','delete',{ where: { id } });
   revalidatePath('/dashboard/cards');
   redirect('/dashboard/cards');
 }

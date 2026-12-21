@@ -1,3 +1,4 @@
+import StaffAssignment from '@/components/StaffAssignment';
 import { notFound, redirect } from 'next/navigation';
 import Topbar from '@/components/Topbar';
 import UserForm from '@/components/UserForm';
@@ -9,7 +10,8 @@ import { fmtDateTime } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export default async function UserDetailPage({ params }: { params: { id: string } }) {
+export default async function UserDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params=await paramsPromise;
   const sessionUser = await requireSessionUser();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
@@ -45,6 +47,7 @@ export default async function UserDetailPage({ params }: { params: { id: string 
     }),
   ]);
 
+  const shops = isOwner && user.role==='tenant' ? await prisma.tenant.findMany({where:{deleteFlag:0},select:{tenantId:true,tenantName:true},orderBy:{tenantName:'asc'}}):[];
   return (
     <div>
       <Topbar title={user.username} subtitle={`User ID ${user.userId}`} />
@@ -59,6 +62,7 @@ export default async function UserDetailPage({ params }: { params: { id: string 
           )}
         </div>
 
+        {isOwner && user.role==='tenant' && <StaffAssignment userId={user.userId} shops={shops}/>}
         <UserForm
           action={updateUser.bind(null, id)}
           isEdit

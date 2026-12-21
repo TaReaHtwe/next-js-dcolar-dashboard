@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const categorySchema = z.object({
@@ -19,7 +20,7 @@ export async function createCategory(_prev: CategoryFormState, formData: FormDat
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
 
   try {
-    const category = await prisma.businessCategory.create({ data: { name: parsed.data.name } });
+    const category = await mutate('businessCategory','create',{ data: { name: parsed.data.name } });
     revalidatePath('/dashboard/settings/business-categories');
     redirect(`/dashboard/settings/business-categories/${category.id}`);
   } catch (e: any) {
@@ -39,7 +40,7 @@ export async function updateCategory(
   if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
 
   try {
-    await prisma.businessCategory.update({ where: { id }, data: { name: parsed.data.name } });
+    await mutate('businessCategory','update',{ where: { id }, data: { name: parsed.data.name } });
     revalidatePath('/dashboard/settings/business-categories');
     revalidatePath(`/dashboard/settings/business-categories/${id}`);
     return { ok: true, message: 'Saved.' };
@@ -50,7 +51,7 @@ export async function updateCategory(
 
 export async function deleteCategory(id: number) {
   await requireAdmin();
-  await prisma.businessCategory.delete({ where: { id } });
+  await mutate('businessCategory','delete',{ where: { id } });
   revalidatePath('/dashboard/settings/business-categories');
   redirect('/dashboard/settings/business-categories');
 }

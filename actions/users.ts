@@ -1,10 +1,11 @@
 'use server';
 
 import { z } from 'zod';
-import bcrypt from 'bcryptjs';
+
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -15,7 +16,7 @@ const ROLES = ['client', 'owner', 'tenant'] as const;
 const baseUserFields = {
   username: z.string().min(1, 'Name is required').max(255),
   userId: z.string().min(1, 'User ID is required').max(100),
-  role: z.enum(ROLES, { errorMap: () => ({ message: 'Choose a role' }) }),
+  role: z.enum(ROLES),
   dateOfBirth: z.string().min(1, 'Date of birth is required'),
   gender: z.preprocess(emptyToNull, z.string().nullable().optional()),
   region: z.preprocess(emptyToNull, z.string().nullable().optional()),
@@ -26,12 +27,12 @@ const baseUserFields = {
 
 const createUserSchema = z.object({
   ...baseUserFields,
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(64),
 });
 
 const updateUserSchema = z.object({
   ...baseUserFields,
-  password: z.preprocess(emptyToUndefined, z.string().min(6, 'Password must be at least 6 characters').optional()),
+  password: z.preprocess(emptyToUndefined, z.string().min(8, 'Password must be at least 8 characters').max(64).optional()),
 });
 
 export type UserFormState = { ok: boolean; errors?: Record<string, string[]>; message?: string };
@@ -49,14 +50,14 @@ export async function createUser(_prev: UserFormState, formData: FormData): Prom
     return { ok: false, errors: { userId: ['A user with this User ID already exists.'] } };
   }
 
-  const passwordHash = await bcrypt.hash(data.password, 10);
+
 
   try {
-    const user = await prisma.user.create({
+    const user = await mutate('user','create',{
       data: {
         username: data.username,
         userId: data.userId,
-        passwordHash,
+        password: data.password,
         role: data.role,
         dateOfBirth: new Date(data.dateOfBirth),
         gender: data.gender ?? null,
@@ -95,7 +96,7 @@ export async function updateUser(
   }
 
   try {
-    await prisma.user.update({
+    await mutate('user','update',{
       where: { id },
       data: {
         username: data.username,
@@ -108,7 +109,7 @@ export async function updateUser(
         language: data.language ?? 'eng',
         isLock: data.isLock,
         updateDate: new Date(),
-        ...(data.password ? { passwordHash: await bcrypt.hash(data.password, 10) } : {}),
+        ...(data.password ? { password: data.password } : {}),
       },
     });
     revalidatePath('/dashboard/users');
@@ -121,14 +122,14 @@ export async function updateUser(
 
 export async function toggleUserDeleted(id: number, disable: boolean) {
   await requireAdmin();
-  await prisma.user.update({ where: { id }, data: { deleteFlag: disable ? 1 : 0 } });
+  await mutate('user','update',{ where: { id }, data: { deleteFlag: disable ? 1 : 0 } });
   revalidatePath('/dashboard/users');
   revalidatePath(`/dashboard/users/${id}`);
 }
 
 export async function deleteUser(id: number) {
   await requireAdmin();
-  await prisma.user.delete({ where: { id } });
+  await mutate('user','delete',{ where: { id } });
   revalidatePath('/dashboard/users');
   redirect('/dashboard/users');
 }

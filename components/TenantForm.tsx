@@ -1,6 +1,8 @@
 'use client';
+import ImageField from './ImageField';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { TenantFormState } from '@/actions/tenants';
 
 type Category = { id: number; name: string };
@@ -38,7 +40,7 @@ export default function TenantForm({
   submitLabel?: string;
   readOnly?: boolean;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
@@ -107,26 +109,39 @@ export default function TenantForm({
             name="cardExpiredMonths"
             defaultValue={initial?.cardExpiredMonths ?? ''}
             className="input"
-            min={0}
+            min={1}
+            required
           />
         </Field>
-        <Field label="Card expiry type" error={err('cardExpiredType')} hint="e.g. fixed, rolling">
-          <input name="cardExpiredType" defaultValue={initial?.cardExpiredType ?? ''} className="input" />
+        <Field label="Card expiry type" error={err('cardExpiredType')}>
+          <select
+            name="cardExpiredType"
+            aria-label="Card expiry type"
+            defaultValue={initial?.cardExpiredType === 'generated' || initial?.cardExpiredType === 'completed'
+              ? initial.cardExpiredType
+              : ''}
+            className="input"
+            required
+          >
+            <option value="" disabled>Select an expiry type…</option>
+            <option value="generated">Card Generated (from first stamp)</option>
+            <option value="completed">Card Completed (from final stamp)</option>
+          </select>
         </Field>
         <Field label="Card front template path" error={err('cardTemplateFront')} full>
-          <input name="cardTemplateFront" defaultValue={initial?.cardTemplateFront} className="input font-mono text-xs" required />
+          <ImageField name="cardTemplateFront" initial={initial?.cardTemplateFront}/>
         </Field>
         <Field label="Card background template path" error={err('cardTemplateBg')} full>
-          <input name="cardTemplateBg" defaultValue={initial?.cardTemplateBg} className="input font-mono text-xs" required />
+          <ImageField name="cardTemplateBg" initial={initial?.cardTemplateBg}/>
         </Field>
         <Field label="Stamp icon path" error={err('stampPath')} full>
-          <input name="stampPath" defaultValue={initial?.stampPath} className="input font-mono text-xs" required />
+          <ImageField name="stampPath" initial={initial?.stampPath}/>
         </Field>
       </Section>
 
       <Section title="Branding & links">
         <Field label="Tenant logo / image path" error={err('tenantImage')} full>
-          <input name="tenantImage" defaultValue={initial?.tenantImage ?? ''} className="input font-mono text-xs" />
+          <ImageField name="tenantImage" initial={initial?.tenantImage}/>
         </Field>
         <Field label="Facebook URL" error={err('facebookUrl')}>
           <input name="facebookUrl" defaultValue={initial?.facebookUrl ?? ''} className="input" />

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -26,7 +27,8 @@ export async function createTemplate(_prev: TemplateFormState, formData: FormDat
   const data = parsed.data;
 
   try {
-    const template = await prisma.cardTemplateMaster.create({
+    const template = await mutate('cardTemplateMaster','create',{
+      canvasWidth:Number(formData.get('canvasWidth')),canvasHeight:Number(formData.get('canvasHeight')),
       data: {
         templateId: data.templateId ?? null,
         stampCount: data.stampCount,
@@ -56,7 +58,8 @@ export async function updateTemplate(
   const data = parsed.data;
 
   try {
-    await prisma.cardTemplateMaster.update({
+    await mutate('cardTemplateMaster','update',{
+      canvasWidth:Number(formData.get('canvasWidth')),canvasHeight:Number(formData.get('canvasHeight')),
       where: { id },
       data: {
         templateId: data.templateId ?? null,
@@ -75,7 +78,7 @@ export async function updateTemplate(
 
 export async function deleteTemplate(id: number) {
   await requireAdmin();
-  await prisma.cardTemplateMaster.delete({ where: { id } });
+  await mutate('cardTemplateMaster','delete',{ where: { id } });
   revalidatePath('/dashboard/settings/card-templates');
   redirect('/dashboard/settings/card-templates');
 }

@@ -1,9 +1,9 @@
 'use client';
 
-import { signOut, useSession } from 'next-auth/react';
+
 
 export default function Topbar({ title, subtitle }: { title: string; subtitle?: string }) {
-  const { data: session } = useSession();
+
 
   return (
     <header className="sticky top-0 z-10 bg-ink-50/80 backdrop-blur border-b border-ink-100">
@@ -14,15 +14,7 @@ export default function Topbar({ title, subtitle }: { title: string; subtitle?: 
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="text-right hidden sm:block">
-            <div className="text-sm font-medium text-ink-800">
-              {session?.user?.name || session?.user?.userId}
-            </div>
-            <div className="text-xs text-ink-400">
-              {session?.user?.role === 'owner' ? 'Admin' : 'Tenant staff'}
-            </div>
-          </div>
-          <button onClick={() => signOut({ callbackUrl: '/login' })} className="btn-ghost text-sm">
+          <button onClick={async () => { await fetch('/api/auth/logout', {method:'POST'}); location.assign('/login'); }} className="btn-ghost text-sm">
             Sign out
           </button>
         </div>

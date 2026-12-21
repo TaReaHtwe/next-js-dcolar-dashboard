@@ -8,13 +8,10 @@ export default function DeleteTemplateButton({ id, usageCount }: { id: number; u
 
   return (
     <button
-      disabled={pending}
+      disabled={pending || usageCount > 0}
       className="btn-danger"
       onClick={() => {
-        const msg =
-          usageCount > 0
-            ? `${usageCount} tenant(s)/card(s) reference this template ID. There's no enforced foreign key, so deleting it won't fail, but they'll be left pointing at a missing template. Delete anyway?`
-            : 'Permanently delete this template? This cannot be undone.';
+        const msg = 'Permanently delete this template? This cannot be undone.';
         if (confirm(msg)) {
           startTransition(() => deleteTemplate(id));
         }

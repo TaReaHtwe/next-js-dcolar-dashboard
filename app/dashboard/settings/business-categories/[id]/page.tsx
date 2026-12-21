@@ -8,7 +8,8 @@ import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function BusinessCategoryDetailPage({ params }: { params: { id: string } }) {
+export default async function BusinessCategoryDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params=await paramsPromise;
   await requireAdmin();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
@@ -27,8 +28,7 @@ export default async function BusinessCategoryDetailPage({ params }: { params: {
         <div className="card p-6 border-danger/20">
           <h3 className="font-semibold text-ink-900 mb-1">Danger zone</h3>
           <p className="text-sm text-ink-500 mb-4">
-            There is no enforced foreign key between tenants and this table, so deleting a category
-            in use won&apos;t fail — it will just leave those tenants pointing at a missing category.
+            Categories in use cannot be deleted. Reassign their tenants first.
           </p>
           <DeleteCategoryButton id={category.id} tenantCount={tenantCount} />
         </div>

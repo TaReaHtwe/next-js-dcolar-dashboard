@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 
 type Role = 'owner' | 'tenant';
 
-type NavItem = { href: string; label: string; icon: (props: IconProps) => JSX.Element; exact?: boolean };
+type NavItem = { href: string; label: string; icon: (props: IconProps) => React.JSX.Element; exact?: boolean };
 
 const ADMIN_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Overview', icon: OverviewIcon, exact: true },
@@ -14,11 +14,13 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/dashboard/cards', label: 'Stamp Cards', icon: CardIcon },
   { href: '/dashboard/gifts', label: 'Gifts', icon: GiftIcon },
   { href: '/dashboard/redemptions', label: 'Redemptions', icon: RedeemIcon },
+  { href: '/dashboard/reports', label: 'Reports', icon: OverviewIcon },
   { href: '/dashboard/news-feed', label: 'News Feed', icon: NewsIcon },
   { href: '/dashboard/notifications', label: 'Notifications', icon: BellIcon },
 ];
 
 const ADMIN_MASTER_NAV: NavItem[] = [
+  { href: '/dashboard/audit', label: 'Audit trail', icon: OverviewIcon },
   { href: '/dashboard/settings/business-categories', label: 'Business Categories', icon: CategoryIcon },
   { href: '/dashboard/settings/card-templates', label: 'Card Templates', icon: TemplateIcon },
 ];
@@ -33,6 +35,7 @@ const TENANT_NAV: NavItem[] = [
   { href: '/dashboard/cards', label: 'Stamp Cards', icon: CardIcon },
   { href: '/dashboard/gifts', label: 'Gifts', icon: GiftIcon },
   { href: '/dashboard/redemptions', label: 'Redemptions', icon: RedeemIcon },
+  { href: '/dashboard/reports', label: 'Reports', icon: OverviewIcon },
 ];
 
 export default function Sidebar({ role }: { role: Role }) {
@@ -41,7 +44,7 @@ export default function Sidebar({ role }: { role: Role }) {
   const masterNav = role === 'owner' ? ADMIN_MASTER_NAV : [];
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-ink-950 text-ink-200 min-h-screen">
+    <aside className="flex flex-col w-48 lg:w-64 shrink-0 bg-ink-950 text-ink-200 min-h-screen">
       <div className="px-6 py-6 flex items-center gap-2 text-stamp-400">
         <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
           <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />

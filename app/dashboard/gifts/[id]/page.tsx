@@ -8,7 +8,8 @@ import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function GiftDetailPage({ params }: { params: { id: string } }) {
+export default async function GiftDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params=await paramsPromise;
   const sessionUser = await requireSessionUser();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();

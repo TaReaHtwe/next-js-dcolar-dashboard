@@ -1,3 +1,4 @@
+import NotificationComposer from '@/components/NotificationComposer';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime, truncate } from '@/lib/format';
@@ -7,15 +8,17 @@ export const dynamic = 'force-dynamic';
 
 export default async function NotificationsPage() {
   await requireAdmin();
-  const [templates, history] = await Promise.all([
-    prisma.notiTemplate.findMany({ orderBy: { id: 'desc' }, take: 100 }),
+  const [templates, history, regionRows] = await Promise.all([
+    prisma.notiTemplate.findMany({ where:{deleteFlag:0}, orderBy: { id: 'desc' }, take: 100 }),
     prisma.noticeHistory.findMany({ orderBy: { id: 'desc' }, take: 100 }),
+    prisma.user.findMany({where:{role:'client',deleteFlag:0,OR:[{isLock:false},{isLock:null}],region:{not:null}},select:{region:true},distinct:['region'],orderBy:{region:'asc'}}),
   ]);
 
   return (
     <div>
       <Topbar title="Notifications" subtitle="Push templates and send history" />
       <div className="p-6 lg:p-8 space-y-8">
+        <NotificationComposer templates={templates} regions={Array.from(new Set(regionRows.map(r=>r.region?.trim()).filter((r):r is string=>!!r)))}/>
         <section>
           <h2 className="font-semibold text-ink-900 mb-3">Templates</h2>
           <div className="card overflow-x-auto">

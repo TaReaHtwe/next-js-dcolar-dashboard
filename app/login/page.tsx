@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { signIn } from 'next-auth/react';
+
 import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function LoginPage() {
@@ -15,6 +15,7 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const [role,setRole]=useState('owner');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -25,20 +26,11 @@ function LoginForm() {
     setError(null);
     setLoading(true);
 
-    const res = await signIn('credentials', {
-      userId,
-      password,
-      redirect: false,
-    });
-
-    setLoading(false);
-
-    if (res?.error) {
-      setError('Invalid user ID or password.');
-      return;
-    }
-
-    router.push(params.get('callbackUrl') || '/dashboard');
+    try {
+      const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,password,role})});
+      if(!res.ok){setError((await res.json()).message);return;}
+      router.push('/dashboard');router.refresh();
+    } catch {setError('Unable to connect. Please try again.');} finally {setLoading(false);}
   }
 
   return (
@@ -89,7 +81,7 @@ function LoginForm() {
             Use your dcolar staff user ID and password.
           </p>
 
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-4"><label className="label">Access role<select className="input" value={role} onChange={e=>setRole(e.target.value)}><option value="owner">Administrator</option><option value="tenant">Merchant staff</option></select></label>
             <div>
               <label className="label" htmlFor="userId">
                 User ID

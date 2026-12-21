@@ -63,7 +63,6 @@ model TenantAddress {
 model User {
   id           Int       @id @default(autoincrement())
   username     String    @db.VarChar(255)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
   language     String?   @default("eng") @db.VarChar(10)
   role         String    @db.VarChar(50)
   userId       String    @unique @map("user_id") @db.VarChar(100)
@@ -159,6 +158,8 @@ model Gift {
 }
 
 model GiftRedeemHistory {
+  giftName String? @map("gift_name")
+  redeemCard Int? @map("redeem_card")
   id              Int       @id @default(autoincrement())
   userId          String    @map("user_id") @db.VarChar(100)
   tenantId        String    @map("tenant_id") @db.VarChar(100)

@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { CardFormState } from '@/actions/cards';
 
 type Tenant = { tenantId: string; tenantName: string };
@@ -19,7 +20,6 @@ type CardInitial = {
 const STATUS_OPTIONS = [
   { id: 1, label: 'ACTIVE' },
   { id: 2, label: 'FULL' },
-  { id: 3, label: 'USED' },
   { id: 4, label: 'EXPIRED' },
 ];
 
@@ -40,7 +40,7 @@ export default function CardForm({
   submitLabel?: string;
   readOnly?: boolean;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
@@ -119,6 +119,7 @@ export default function CardForm({
         </Field>
       </fieldset>
 
+      {!readOnly && <label className="label">Reason for adjustment<textarea name="reason" className="input" minLength={5} required /></label>}
       {!readOnly && <SubmitButton label={submitLabel} />}
     </form>
   );

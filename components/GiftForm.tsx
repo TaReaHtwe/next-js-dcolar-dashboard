@@ -1,6 +1,8 @@
 'use client';
+import ImageField from './ImageField';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { GiftFormState } from '@/actions/gifts';
 
 type Tenant = { tenantId: string; tenantName: string };
@@ -29,7 +31,7 @@ export default function GiftForm({
   submitLabel?: string;
   readOnly?: boolean;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = (field: string) => state.errors?.[field]?.[0];
 
   return (
@@ -64,7 +66,7 @@ export default function GiftForm({
             ))}
           </select>
         </Field>
-        <Field label="Stamps required" error={err('requireCard')}>
+        <Field label="Completed cards required" error={err('requireCard')}>
           <input
             type="number"
             name="requireCard"
@@ -75,14 +77,14 @@ export default function GiftForm({
           />
         </Field>
         <Field label="Image path" error={err('giftImage')} full hint="e.g. /img_src/Gift/shop/gift1.jpg">
-          <input name="giftImage" defaultValue={initial?.giftImage} className="input font-mono text-xs" required />
+          <ImageField name="giftImage" initial={initial?.giftImage}/>
         </Field>
         <Field
           label="Status"
           error={err('giftStatus')}
-          hint={`Stored as a raw code in the DB (existing data uses "0"). Confirm the convention your app expects before changing it.`}
+          hint="Only active gifts are visible and redeemable in the customer app."
         >
-          <input name="giftStatus" defaultValue={initial?.giftStatus ?? '0'} className="input font-mono" maxLength={15} required />
+          <select name="giftStatus" defaultValue={initial?.giftStatus ?? '0'} className="input"><option value="0">Active</option><option value="1">Hidden</option></select>
         </Field>
         <Field label="External gift ID" error={err('giftId')} hint="optional">
           <input name="giftId" defaultValue={initial?.giftId ?? ''} className="input font-mono" />

@@ -29,7 +29,7 @@ async function AdminOverview() {
   ] = await Promise.all([
     prisma.tenant.count({ where: { deleteFlag: { not: 1 } } }),
     prisma.tenantAddress.count({ where: { deleteFlag: { not: 1 } } }),
-    prisma.user.count({ where: { deleteFlag: { not: 1 } } }),
+    prisma.user.count({ where: { role: 'client', deleteFlag: { not: 1 } } }),
     prisma.card.count({ where: { cardStatusId: { in: [1, 2] } } }), // ACTIVE, FULL
     prisma.gift.count(),
     prisma.giftRedeemHistory.count(),

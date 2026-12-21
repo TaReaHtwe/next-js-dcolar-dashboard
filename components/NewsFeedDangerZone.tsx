@@ -25,12 +25,12 @@ export default function NewsFeedDangerZone({ id, hidden }: { id: number; hidden:
           disabled={pending}
           className="btn-danger"
           onClick={() => {
-            if (confirm('Permanently delete this post? This cannot be undone.')) {
+            if (confirm('Archive this post? Existing history is retained.')) {
               startTransition(() => deleteNewsFeedPost(id));
             }
           }}
         >
-          Delete post
+          Archive post
         </button>
       </div>
     </div>

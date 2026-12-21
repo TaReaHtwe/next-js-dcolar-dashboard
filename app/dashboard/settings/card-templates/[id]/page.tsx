@@ -8,7 +8,8 @@ import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CardTemplateDetailPage({ params }: { params: { id: string } }) {
+export default async function CardTemplateDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params=await paramsPromise;
   await requireAdmin();
   const id = Number(params.id);
   if (Number.isNaN(id)) notFound();
@@ -48,9 +49,7 @@ export default async function CardTemplateDetailPage({ params }: { params: { id:
         <div className="card p-6 border-danger/20">
           <h3 className="font-semibold text-ink-900 mb-1">Danger zone</h3>
           <p className="text-sm text-ink-500 mb-4">
-            There is no enforced foreign key linking tenants/cards to this table, so deleting a
-            template in use won&apos;t fail — it will just leave those records pointing at a
-            missing template.
+            Templates in use cannot be deleted. Create a new template when changing an active card layout.
           </p>
           <DeleteTemplateButton id={template.id} usageCount={tenantUsage + cardUsage} />
         </div>

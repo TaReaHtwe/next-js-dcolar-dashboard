@@ -1,3 +1,5 @@
+import ListPager from '@/components/ListPager';
+import {parsePageParam} from '@/lib/pagination';
 import Link from 'next/link';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
@@ -6,11 +8,13 @@ import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewsFeedPage() {
+export default async function NewsFeedPage({searchParams:searchParamsPromise}:{searchParams:Promise<{page?:string}>}) {
+  const searchParams=await searchParamsPromise;
+  const page=parsePageParam(searchParams.page);
   await requireAdmin();
   const posts = await prisma.newsFeed.findMany({
     orderBy: { id: 'desc' },
-    take: 200,
+    take: 51, skip:(page-1)*50,
   });
 
   return (
@@ -23,6 +27,7 @@ export default async function NewsFeedPage() {
           </Link>
         </div>
 
+        <ListPager page={page} hasNext={posts.length>50} params={searchParams}/>
         <div className="card overflow-x-auto">
           <table className="table-shell">
             <thead>
@@ -45,7 +50,7 @@ export default async function NewsFeedPage() {
                   </td>
                 </tr>
               )}
-              {posts.map((p) => (
+              {posts.slice(0,50).map((p) => (
                 <tr key={p.id}>
                   <td className="font-medium text-ink-900">{p.title}</td>
                   <td className="text-ink-500">{truncate(p.body, 50)}</td>

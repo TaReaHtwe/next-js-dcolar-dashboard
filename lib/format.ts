@@ -2,7 +2,7 @@ export function fmtDate(d: Date | string | null | undefined): string {
   if (!d) return '—';
   const date = typeof d === 'string' ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function fmtDateTime(d: Date | string | null | undefined): string {
@@ -10,7 +10,7 @@ export function fmtDateTime(d: Date | string | null | undefined): string {
   const date = typeof d === 'string' ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleString('en-US', {
-    year: 'numeric',
+    timeZone: 'UTC', year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

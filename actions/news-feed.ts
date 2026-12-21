@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { mutate } from '@/lib/api';
 import { requireAdmin } from '@/lib/authz';
 
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -34,7 +35,7 @@ export async function createNewsFeedPost(
   const data = parsed.data;
 
   try {
-    const post = await prisma.newsFeed.create({
+    const post = await mutate('newsFeed','create',{
       data: {
         title: data.title,
         image: data.image,
@@ -70,7 +71,7 @@ export async function updateNewsFeedPost(
   const data = parsed.data;
 
   try {
-    await prisma.newsFeed.update({
+    await mutate('newsFeed','update',{
       where: { id },
       data: {
         title: data.title,
@@ -93,14 +94,14 @@ export async function updateNewsFeedPost(
 
 export async function toggleNewsFeedPostVisible(id: number, hide: boolean) {
   await requireAdmin();
-  await prisma.newsFeed.update({ where: { id }, data: { deleteFlag: hide ? 1 : 0 } });
+  await mutate('newsFeed','update',{ where: { id }, data: { deleteFlag: hide ? 1 : 0 } });
   revalidatePath('/dashboard/news-feed');
   revalidatePath(`/dashboard/news-feed/${id}`);
 }
 
 export async function deleteNewsFeedPost(id: number) {
   await requireAdmin();
-  await prisma.newsFeed.delete({ where: { id } });
+  await mutate('newsFeed','delete',{ where: { id } });
   revalidatePath('/dashboard/news-feed');
   redirect('/dashboard/news-feed');
 }

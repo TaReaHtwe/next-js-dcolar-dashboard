@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { CategoryFormState } from '@/actions/business-categories';
 
 const initialState: CategoryFormState = { ok: false };
@@ -14,7 +15,7 @@ export default function CategoryForm({
   initial?: { name: string };
   submitLabel?: string;
 }) {
-  const [state, formAction] = useFormState(action, initialState);
+  const [state, formAction] = useActionState(action, initialState);
   const err = state.errors?.name?.[0];
 
   return (

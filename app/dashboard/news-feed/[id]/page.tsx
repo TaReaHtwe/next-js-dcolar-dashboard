@@ -8,7 +8,8 @@ import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NewsFeedPostDetailPage({ params }: { params: { id: string } }) {
+export default async function NewsFeedPostDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params=await paramsPromise;
   await requireAdmin();
 
   const id = Number(params.id);
