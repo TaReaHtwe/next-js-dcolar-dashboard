@@ -66,7 +66,7 @@ model User {
   language     String?   @default("eng") @db.VarChar(10)
   role         String    @db.VarChar(50)
   userId       String    @unique @map("user_id") @db.VarChar(100)
-  dateOfBirth  DateTime  @map("date_of_birth") @db.Date
+  dateOfBirth  DateTime? @map("date_of_birth") @db.Date
   gender       String?   @db.VarChar(10)
   isLock       Boolean?  @map("is_lock")
   region       String?   @db.VarChar(100)

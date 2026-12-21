@@ -48,7 +48,7 @@ export default async function CardDetailPage({ params: paramsPromise }: { params
             userId: card.userId,
             templateId: card.templateId,
             stampCount: card.stampCount ?? 0,
-            stampRequire: card.stampRequire,
+            stampRequire: (card.stampCount ?? 0) + card.stampRequire,
             cardStatusId: card.cardStatusId,
             expireDate: card.expireDate ? card.expireDate.toISOString() : null,
             cardId: card.cardId,

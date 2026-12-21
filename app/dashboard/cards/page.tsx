@@ -84,7 +84,7 @@ export default async function CardsPage({ searchParams: searchParamsPromise }: {
                     {isOwner && <td>{c.tenantId}</td>}
                     <td className="font-mono text-xs">{c.userId}</td>
                     <td>
-                      {c.stampCount ?? 0} / {c.stampRequire}
+                      {c.stampCount ?? 0} / {(c.stampCount ?? 0) + c.stampRequire}
                     </td>
                     <td>
                       <span className={status.cls}>{status.label}</span>

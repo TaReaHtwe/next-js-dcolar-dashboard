@@ -96,7 +96,7 @@ export default function CardForm({
         <Field label="Stamps collected" error={err('stampCount')}>
           <input type="number" name="stampCount" defaultValue={initial?.stampCount ?? 0} min={0} className="input" required />
         </Field>
-        <Field label="Stamps required" error={err('stampRequire')}>
+        <Field label="Total stamps per card" error={err('stampRequire')}>
           <input
             type="number"
             name="stampRequire"

@@ -68,7 +68,6 @@ export default function UserForm({
             name="dateOfBirth"
             defaultValue={initial?.dateOfBirth ? initial.dateOfBirth.slice(0, 10) : ''}
             className="input"
-            required
           />
         </Field>
         <Field label="Gender" error={err('gender')}>

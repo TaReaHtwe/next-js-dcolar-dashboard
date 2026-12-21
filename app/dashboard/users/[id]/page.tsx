@@ -71,7 +71,7 @@ export default async function UserDetailPage({ params: paramsPromise }: { params
             username: user.username,
             userId: user.userId,
             role: user.role,
-            dateOfBirth: user.dateOfBirth.toISOString(),
+            dateOfBirth: user.dateOfBirth?.toISOString() ?? '',
             gender: user.gender,
             region: user.region,
             image: user.image,
