@@ -48,9 +48,9 @@ async function AdminOverview() {
     <div>
       <Topbar title="Overview" subtitle="Network health across all merchants" />
 
-      <div className="p-6 lg:p-8 space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Merchants" value={tenantCount} hint="active tenants" accent />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <StatCard label="Merchants" value={tenantCount} hint="active shops" accent />
           <StatCard label="Branches" value={branchCount} hint="registered addresses" />
           <StatCard label="Customers" value={userCount} hint="registered users" />
           <StatCard label="Active cards" value={activeCardCount} hint="in progress or full" />
@@ -151,8 +151,8 @@ async function TenantOverview({ tenantId }: { tenantId: string | null }) {
     <div>
       <Topbar title={tenant?.tenantName ?? 'Overview'} subtitle="Your shop's performance" />
 
-      <div className="p-6 lg:p-8 space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard label="Branches" value={branchCount} accent />
           <StatCard label="Members" value={memberCount} hint="customers who joined your shop" />
           <StatCard label="Active cards" value={activeCardCount} />

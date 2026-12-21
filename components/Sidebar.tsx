@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -9,7 +10,7 @@ type NavItem = { href: string; label: string; icon: (props: IconProps) => React.
 
 const ADMIN_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Overview', icon: OverviewIcon, exact: true },
-  { href: '/dashboard/tenants', label: 'Tenants & Branches', icon: TenantIcon },
+  { href: '/dashboard/tenants', label: 'Shops & Branches', icon: TenantIcon },
   { href: '/dashboard/users', label: 'Users', icon: UsersIcon },
   { href: '/dashboard/cards', label: 'Stamp Cards', icon: CardIcon },
   { href: '/dashboard/gifts', label: 'Gifts', icon: GiftIcon },
@@ -43,10 +44,33 @@ export default function Sidebar({ role }: { role: Role }) {
   const nav = role === 'owner' ? ADMIN_NAV : TENANT_NAV;
   const masterNav = role === 'owner' ? ADMIN_MASTER_NAV : [];
 
-  return (
-    <aside className="flex flex-col w-48 lg:w-64 shrink-0 bg-ink-950 text-ink-200 min-h-screen">
-      <div className="px-6 py-6 flex items-center gap-2 text-stamp-400">
-        <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+  const dialog = useRef<HTMLDialogElement>(null);
+  const links = (items: NavItem[]) => items.map(({href, exact, icon: Icon, label}) => {
+    const active = pathname === href || (!exact && pathname.startsWith(href + '/'));
+    return (
+      <Link key={href} href={href} aria-current={active ? 'page' : undefined}
+        onClick={() => dialog.current?.close()}
+        className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm transition-colors ${
+          active ? 'bg-white/10 text-white font-semibold' : 'text-ink-300 hover:bg-white/5 hover:text-white'
+        }`}>
+        <span aria-hidden="true" className={active ? 'text-stamp-300' : ''}><Icon active={active} /></span>
+        {label}
+      </Link>
+    );
+  });
+  const menu = (
+    <nav aria-label="Dashboard" className="px-3 pb-6">
+      <p className="px-3 py-3 text-xs text-stamp-300">{role === 'owner' ? 'Administrator' : 'Merchant staff'}</p>
+      {links(nav)}
+      {masterNav.length > 0 && <>
+        <p className="mx-3 mt-4 border-t border-white/15 pt-5 pb-2 text-xs text-ink-300">Administration</p>
+        {links(masterNav)}
+      </>}
+    </nav>
+  );
+  const brand = (
+      <div className="flex items-center gap-2 text-stamp-400">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 28 28" fill="none">
           <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
           <circle cx="14" cy="14" r="4.5" fill="currentColor" />
         </svg>
@@ -55,60 +79,28 @@ export default function Sidebar({ role }: { role: Role }) {
         </span>
       </div>
 
-      <div className="px-6 pb-3">
-        <span className={`badge ${role === 'owner' ? 'bg-stamp-500/20 text-stamp-300' : 'bg-white/10 text-ink-200'}`}>
-          {role === 'owner' ? 'Admin' : 'Tenant staff'}
-        </span>
-      </div>
-
-      <nav className="flex-1 px-3 py-2 space-y-0.5">
-        {nav.map((item) => {
-          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                active ? 'bg-white/10 text-white' : 'text-ink-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <Icon active={active} />
-              {item.label}
-            </Link>
-          );
-        })}
-
-        {masterNav.length > 0 && (
-          <>
-            <div className="pt-4 pb-1 px-3 text-[10px] uppercase tracking-wider text-ink-500 font-mono">
-              Master data
-            </div>
-            {masterNav.map((item) => {
-              const active = pathname.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                    active ? 'bg-white/10 text-white' : 'text-ink-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <Icon active={active} />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </>
-        )}
-      </nav>
-
-      <div className="px-6 py-5 text-xs text-ink-500 font-mono border-t border-white/5">
-        dcolar merchant console
-      </div>
-    </aside>
   );
+  return <>
+    <aside className="hidden md:block sticky top-0 h-dvh overflow-y-auto w-56 lg:w-64 shrink-0 bg-ink-950 text-ink-200">
+      <div className="px-6 pt-6 pb-2">{brand}</div>
+      {menu}
+    </aside>
+    <div className="md:hidden bg-ink-950 text-white px-4 py-2 flex items-center justify-between">
+      {brand}
+      <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}
+        className="inline-flex items-center gap-2 min-h-11 px-3 rounded-lg bg-white/10 text-sm">
+        <span aria-hidden="true">☰</span> Menu
+      </button>
+      <dialog ref={dialog} aria-label="Dashboard navigation"
+        className="m-0 h-dvh max-h-none w-80 max-w-[90vw] overflow-y-auto overscroll-contain bg-ink-950 text-white backdrop:bg-black/60">
+        <div className="flex justify-between items-center pl-6 pr-3 pt-3">
+          {brand}
+          <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 px-3 text-sm">Close</button>
+        </div>
+        {menu}
+      </dialog>
+    </div>
+  </>;
 }
 
 type IconProps = { active?: boolean };

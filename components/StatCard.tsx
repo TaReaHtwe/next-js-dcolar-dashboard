@@ -10,12 +10,12 @@ export default function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="card p-5">
-      <div className="text-xs uppercase tracking-wide text-ink-400 font-medium">{label}</div>
-      <div className={`mt-2 text-3xl font-display font-semibold ${accent ? 'text-stamp-500' : 'text-ink-900'}`}>
-        {value}
+    <div className="card min-w-0 p-4 sm:p-5">
+      <div className="text-xs uppercase tracking-wide text-ink-500 font-medium">{label}</div>
+      <div className={`mt-2 text-2xl sm:text-3xl tabular-nums break-words font-display font-semibold ${accent ? 'text-[#a34313]' : 'text-ink-900'}`}>
+        {typeof value === 'number' ? value.toLocaleString('en-US') : value}
       </div>
-      {hint && <div className="mt-1 text-xs text-ink-400">{hint}</div>}
+      {hint && <div className="mt-1 text-xs text-ink-500">{hint}</div>}
     </div>
   );
 }

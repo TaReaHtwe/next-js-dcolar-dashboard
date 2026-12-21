@@ -20,7 +20,7 @@
     @apply btn bg-ink-900 text-white hover:bg-ink-800;
   }
   .btn-accent {
-    @apply btn bg-stamp-500 text-white hover:bg-stamp-600;
+    @apply btn bg-[#a94311] text-white hover:bg-[#87350d];
   }
   .btn-ghost {
     @apply btn bg-transparent text-ink-600 hover:bg-ink-100;
@@ -45,10 +45,10 @@
   .badge-muted { @apply badge bg-ink-100 text-ink-500; }
 
   .table-shell {
-    @apply w-full text-sm;
+    @apply w-full text-sm tabular-nums;
   }
   .table-shell th {
-    @apply text-left text-xs uppercase tracking-wide text-ink-400 font-medium px-4 py-3 border-b border-ink-100;
+    @apply text-left text-xs uppercase tracking-wide text-ink-500 font-medium px-4 py-3 border-b border-ink-100;
   }
   .table-shell td {
     @apply px-4 py-3 border-b border-ink-50 text-ink-800;
@@ -56,4 +56,23 @@
   .table-shell tr:hover td {
     @apply bg-ink-50/60;
   }
+}
+
+@layer base {
+  :is(a, button, input, select, textarea) { touch-action: manipulation; }
+  :is(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid #ec873b;
+    outline-offset: 3px;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  @media (min-width: 768px) {
+    html { scroll-padding-top: 7rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
+}
+@media (max-width: 767px) {
+  .input { font-size: 1rem; min-height: 44px; }
+  .btn, .btn-primary, .btn-accent, .btn-ghost, .btn-danger { min-height: 44px; }
 }

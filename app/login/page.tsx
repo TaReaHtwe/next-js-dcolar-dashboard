@@ -1,20 +1,12 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
-  return (
-    <Suspense fallback={null}>
-      <LoginForm />
-    </Suspense>
-  );
-}
-
-function LoginForm() {
   const router = useRouter();
-  const params = useSearchParams();
+  const [visible, setVisible] = useState(false);
   const [role,setRole]=useState('owner');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +15,7 @@ function LoginForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
 
@@ -81,18 +74,18 @@ function LoginForm() {
             Use your dcolar staff user ID and password.
           </p>
 
-          <form onSubmit={onSubmit} className="space-y-4"><label className="label">Access role<select className="input" value={role} onChange={e=>setRole(e.target.value)}><option value="owner">Administrator</option><option value="tenant">Merchant staff</option></select></label>
+          <form onSubmit={onSubmit} className="space-y-4"><label className="label">Access role<select name="role" className="input" value={role} onChange={e=>setRole(e.target.value)}><option value="owner">Administrator</option><option value="tenant">Merchant staff</option></select></label>
             <div>
               <label className="label" htmlFor="userId">
                 User ID
               </label>
               <input
-                id="userId"
+                id="userId" name="userId" autoCapitalize="none" spellCheck={false}
                 className="input"
                 autoComplete="username"
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
-                placeholder="e.g. 09263176659"
+                placeholder="Staff ID or phone number…"
                 required
               />
             </div>
@@ -101,20 +94,26 @@ function LoginForm() {
               <label className="label" htmlFor="password">
                 Password
               </label>
+              <div className="relative">
               <input
-                id="password"
-                type="password"
-                className="input"
+                id="password" name="password"
+                type={visible ? "text" : "password"}
+                className="input pr-20"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
               />
+                <button type="button" aria-label={visible ? 'Hide password' : 'Show password'}
+                  onClick={() => setVisible(!visible)} className="absolute right-1 inset-y-0 px-3 text-sm font-semibold text-ink-600">
+                  {visible ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
 
             {error && (
-              <div className="text-sm text-danger bg-danger/10 rounded-lg px-3 py-2">
+              <div role="alert" className="text-sm text-red-800 bg-danger/10 rounded-lg px-3 py-2">
                 {error}
               </div>
             )}
@@ -124,9 +123,8 @@ function LoginForm() {
             </button>
           </form>
 
-          <p className="text-xs text-ink-400 mt-8">
-            Access is limited to merchant &amp; staff accounts (owner / tenant
-            roles). Mobile-app customer accounts cannot sign in here.
+          <p className="text-sm text-ink-500 mt-6">
+            Customers can sign in through the Dcolar app.
           </p>
         </div>
       </div>
@@ -136,7 +134,7 @@ function LoginForm() {
 
 function StampMark() {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none">
       <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
       <circle cx="14" cy="14" r="4.5" fill="currentColor" />
     </svg>

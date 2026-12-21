@@ -9,9 +9,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <Providers>
-      <div className="flex min-h-screen">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
+      <div className="md:flex min-h-screen">
         <Sidebar role={role} />
-        <div className="flex-1 min-w-0">{children}</div>
+        <main id="main" tabIndex={-1} className="flex-1 min-w-0">{children}</main>
       </div>
     </Providers>
   );
