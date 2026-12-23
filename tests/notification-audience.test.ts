@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {notificationAudience} from '../lib/notification-audience';
+import {historyAudience,notificationAudience} from '../lib/notification-audience';
 function form(values:Record<string,string>){const f=new FormData();for(const [k,v] of Object.entries(values))f.set(k,v);return f;}
 test('combined filters never include hidden manual recipients or everyone',()=>{
  assert.deepEqual(notificationAudience(form({audience:'filtered',gender:'Female',region:'Yangon',birthdayMode:'today',users:'other',everyone:'on',birthMonth:'3'})),{everyone:false,userIds:[],filters:{gender:'Female',region:'Yangon',birthday:'today',birthMonth:''}});
@@ -12,4 +12,11 @@ test('birth month, manual recipients and explicit everyone stay separate',()=>{
  assert.equal(notificationAudience(form({audience:'filtered',birthdayMode:'month',birthMonth:'2'})).filters?.birthMonth,'2');
  assert.deepEqual(notificationAudience(form({audience:'individual',users:'a, b\na'})),{everyone:false,userIds:['a','b']});
  assert.deepEqual(notificationAudience(form({audience:'everyone',users:'a'})),{everyone:true,userIds:[]});
+});
+
+test('send history labels resolved audiences without exposing account IDs', () => {
+  assert.equal(historyAudience([]), 'Everyone');
+  assert.equal(historyAudience(null), 'Everyone');
+  assert.equal(historyAudience(['a']), '1 recipient');
+  assert.equal(historyAudience(['a', 'b']), '2 recipients');
 });

@@ -1,4 +1,5 @@
 import NotificationComposer from '@/components/NotificationComposer';
+import { historyAudience } from '@/lib/notification-audience';
 import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime, truncate } from '@/lib/format';
@@ -14,6 +15,15 @@ export default async function NotificationsPage() {
     prisma.user.findMany({where:{role:'client',deleteFlag:0,OR:[{isLock:false},{isLock:null}],region:{not:null}},select:{region:true},distinct:['region'],orderBy:{region:'asc'}}),
   ]);
 
+  // Include older templates even if their last send predates the visible history.
+  const latest = await prisma.noticeHistory.findMany({
+    where: { templateId: { in: templates.map(t => t.templateId) } },
+    orderBy: { id: 'desc' },
+    distinct: ['templateId'],
+    select: { templateId: true, userIds: true },
+  });
+  const lastAudience = new Map(latest.map(h => [h.templateId, historyAudience(h.userIds)]));
+
   return (
     <div>
       <Topbar title="Notifications" subtitle="Push templates and send history" />
@@ -27,7 +37,7 @@ export default async function NotificationsPage() {
                 <tr>
                   <th>Name</th>
                   <th>Body</th>
-                  <th>Everyone?</th>
+                  <th>Last audience</th>
                   <th>Push</th>
                   <th>In-app</th>
                   <th>Created</th>
@@ -45,7 +55,7 @@ export default async function NotificationsPage() {
                   <tr key={t.id}>
                     <td className="font-medium text-ink-900">{t.templateName}</td>
                     <td className="text-ink-500">{truncate(t.templateBody, 50)}</td>
-                    <td>{t.isEveryone ? <span className="badge-ok">Yes</span> : <span className="badge-muted">No</span>}</td>
+                    <td>{lastAudience.get(t.templateId) ?? 'No send history'}</td>
                     <td>{t.isPush ? '✓' : '—'}</td>
                     <td>{t.isApplication ? '✓' : '—'}</td>
                     <td className="text-ink-500">{fmtDateTime(t.createAt)}</td>
@@ -64,7 +74,7 @@ export default async function NotificationsPage() {
                 <tr>
                   <th>Title</th>
                   <th>Content</th>
-                  <th>Recipients</th>
+                  <th>Audience</th>
                   <th>Notified</th>
                 </tr>
               </thead>
@@ -80,7 +90,7 @@ export default async function NotificationsPage() {
                   <tr key={h.id.toString()}>
                     <td className="font-medium text-ink-900">{h.title || '—'}</td>
                     <td className="text-ink-500">{truncate(h.content, 50)}</td>
-                    <td>{h.userIds?.length ?? 0} user(s)</td>
+                    <td>{historyAudience(h.userIds)}</td>
                     <td className="text-ink-500">{fmtDateTime(h.notifiedDate)}</td>
                   </tr>
                 ))}
