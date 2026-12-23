@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import IncidentPanel from './IncidentPanel';
 import Link from 'next/link';
 import { channels, csv, type Channel, type Snapshot } from '@/lib/operations';
 
@@ -116,6 +117,7 @@ export default function OperationsPanel() {
       </div>
     </div>
     {error && <p role="alert" className="rounded-lg p-4 text-red-800 bg-red-50">{error}</p>}
+    {data && <IncidentPanel monitor={data.monitor}/>}
     {data && <Health health={data.health}/>}
     <section className="card overflow-hidden">
       <div className="p-4 space-y-4">

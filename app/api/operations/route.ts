@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { monitorSchema } from '@/lib/monitor';
 import { apiRequest, DashboardApiError } from '@/lib/api';
 import { getSessionUser } from '@/lib/authz';
 import { operationsQuery } from '@/lib/operations';
@@ -12,7 +14,9 @@ export async function GET(request:Request) {
     const params = operationsQuery(new URL(request.url).searchParams);
     if (!params) return fail(400);
     const { data } = await apiRequest('admin/operations?'+params.toString());
-    return Response.json(data,{headers});
+    const monitor = await readFile('/var/lib/dcolar-monitor/status.json','utf8')
+      .then(raw=>monitorSchema.parse(JSON.parse(raw))).catch(()=>null);
+    return Response.json({...data,monitor},{headers});
   } catch (error) {
     return fail(error instanceof DashboardApiError && [400,401,403].includes(error.status)
       ? error.status : 503);

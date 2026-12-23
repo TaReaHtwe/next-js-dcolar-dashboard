@@ -8,6 +8,7 @@ export const channels = {
 export type Channel = keyof typeof channels;
 export type Entry = {time:string; ref:string; channel:string; event:string; outcome:string; detail:string};
 export type Snapshot = {
+  monitor:import('./monitor').Monitor|null;
   today:string; first:string; rows:Entry[]; more:boolean;
   health: {
     connections:number; dbMs:number; uptime:number; cpu:number; memory:number; disk:number;
