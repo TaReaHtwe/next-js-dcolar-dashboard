@@ -21,6 +21,7 @@ const ADMIN_NAV: NavItem[] = [
 ];
 
 const ADMIN_MASTER_NAV: NavItem[] = [
+  { href: "/dashboard/settings/support", label: "System Settings", icon: TemplateIcon },
   { href: '/dashboard/operations', label: 'Operations & Monitoring', icon: OverviewIcon },
   { href: '/dashboard/audit', label: 'Audit trail', icon: OverviewIcon },
   { href: '/dashboard/settings/business-categories', label: 'Business Categories', icon: CategoryIcon },
