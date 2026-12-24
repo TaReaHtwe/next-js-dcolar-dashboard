@@ -5,6 +5,8 @@ import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime } from '@/lib/format';
 import { requireSessionUser } from '@/lib/authz';
+import ListFilters, { allShops, shopOptions, type FilterField } from '@/components/ListFilters';
+import { normalizeListParams, cardFilters, type ListParams } from '@/lib/list-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,43 +17,38 @@ const STATUS_MAP: Record<number, { label: string; cls: string }> = {
   4: { label: 'Expired', cls: 'badge-danger' },
 };
 
-export default async function CardsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ page?:string; tenant?: string }> }) {
-  const searchParams=await searchParamsPromise;
+export default async function CardsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<ListParams> }) {
+  const searchParams=normalizeListParams(await searchParamsPromise);
   const page=parsePageParam(searchParams.page);
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
-  const tenant = searchParams.tenant?.trim() || '';
-
-  const where = isOwner
-    ? tenant
-      ? { tenantId: { contains: tenant, mode: 'insensitive' as const } }
-      : undefined
-    : { tenantId: sessionUser.tenantId ?? '__none__' };
+  const shops = isOwner ? await shopOptions() : [];
+  const filters: FilterField[] = [
+    { name: 'q', label: 'Search cards', placeholder: 'Card ID, user ID, or tenant ID' },
+    { name: 'user', label: 'User ID', placeholder: 'Filter by user ID' },
+    ...(isOwner ? [{ name: 'tenant', label: 'Shop', options: allShops(shops) }] : []),
+    { name: 'status', label: 'Card status', options: [{ value: '', label: 'All statuses' }, ...Object.entries(STATUS_MAP).map(([value, status]) => ({ value, label: status.label }))] },
+  ];
 
   const cards = await prisma.card.findMany({
-    where,
+    where: cardFilters(searchParams, sessionUser),
     orderBy: { id: 'desc' },
     take: 51, skip:(page-1)*50,
   });
 
   return (
     <div>
-      <Topbar title="Stamp Cards" subtitle={`${cards.length} on this page (up to 50)`} />
+      <Topbar title="Stamp Cards" subtitle={`${Math.min(50, cards.length)} on this page (up to 50)`} />
       <div className="p-6 lg:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {isOwner ? (
-            <form action="/dashboard/cards" className="max-w-md flex-1">
-              <input name="tenant" defaultValue={tenant} placeholder="Filter by tenant ID…" className="input" />
-            </form>
-          ) : (
-            <div />
-          )}
+          <div />
           {isOwner && (
             <Link href="/dashboard/cards/new" className="btn-accent whitespace-nowrap">
               + New card
             </Link>
           )}
         </div>
+        <ListFilters action="/dashboard/cards" params={searchParams} fields={filters} />
 
         <ListPager page={page} hasNext={cards.length>50} params={searchParams}/>
         <div className="card overflow-x-auto">

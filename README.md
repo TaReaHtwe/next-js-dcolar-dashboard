@@ -24,6 +24,7 @@ The setup writes a private `.env.local` (not committed). For other environments 
 - Visual stamp editor: upload PNG/JPEG/WebP (converted to WebP), place ordered stamp centers, edit coordinates and preview earned stamps. Positions use original template pixels; stamps measure 45 × 45 template pixels. Flutter scales positions and stamp size to its rendered card. In-use layouts are protected; create a new template to change them.
 - Gift requirements count completed cards. Active gift status is 0, hidden is 1. Redeemed cards cannot be edited by dashboard corrections; other corrections require an audit reason.
 - Date-filtered reports and CSV exports (maximum 5,000 rows). Displayed business timestamps use Myanmar time. Paginated operational lists use 50 rows.
+- Users, stamp cards, gifts and redemptions support combined search and filters. Owners can filter users by role, status and shop assignment, including unassigned accounts. The other lists offer shop and status filters where applicable, and redemptions also support user, gift and UTC date ranges. Merchant access remains restricted to the active shop. Apply or clear filters to return to the first page.
 - Notification drafts and explicit send confirmation. Saving a draft does not send it. Actual push delivery requires configured provider credentials and delivery enabled in the API.
 
 ## Architecture

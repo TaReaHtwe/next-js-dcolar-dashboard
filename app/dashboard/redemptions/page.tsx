@@ -4,37 +4,37 @@ import Topbar from '@/components/Topbar';
 import { prisma } from '@/lib/prisma';
 import { fmtDateTime } from '@/lib/format';
 import { requireSessionUser } from '@/lib/authz';
+import ListFilters, { allShops, shopOptions, type FilterField } from '@/components/ListFilters';
+import { normalizeListParams, redemptionFilters, type ListParams } from '@/lib/list-filters';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RedemptionsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ page?:string; tenant?: string }> }) {
-  const searchParams=await searchParamsPromise;
+export default async function RedemptionsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<ListParams> }) {
+  const searchParams=normalizeListParams(await searchParamsPromise);
   const page=parsePageParam(searchParams.page);
   const sessionUser = await requireSessionUser();
   const isOwner = sessionUser.role === 'owner';
-  const tenant = searchParams.tenant?.trim() || '';
-
-  const where = isOwner
-    ? tenant
-      ? { tenantId: { contains: tenant, mode: 'insensitive' as const } }
-      : undefined
-    : { tenantId: sessionUser.tenantId ?? '__none__' };
+  const shops = isOwner ? await shopOptions() : [];
+  const filters: FilterField[] = [
+    { name: 'q', label: 'Search redemptions', placeholder: 'User, gift, or slip ID' },
+    { name: 'user', label: 'User ID', placeholder: 'Filter by user ID' },
+    { name: 'gift', label: 'Gift', placeholder: 'Gift name or ID' },
+    ...(isOwner ? [{ name: 'tenant', label: 'Shop', options: allShops(shops) }] : []),
+    { name: 'from', label: 'From (UTC)', type: 'date' },
+    { name: 'to', label: 'To (UTC)', type: 'date' },
+  ];
 
   const redemptions = await prisma.giftRedeemHistory.findMany({
-    where,
+    where: redemptionFilters(searchParams, sessionUser),
     orderBy: { id: 'desc' },
     take: 51, skip:(page-1)*50,
   });
 
   return (
     <div>
-      <Topbar title="Redemptions" subtitle={`${redemptions.length} on this page (up to 50)`} />
+      <Topbar title="Redemptions" subtitle={`${Math.min(50, redemptions.length)} on this page (up to 50)`} />
       <div className="p-6 lg:p-8 space-y-5">
-        {isOwner && (
-          <form action="/dashboard/redemptions" className="max-w-md">
-            <input name="tenant" defaultValue={tenant} placeholder="Filter by tenant ID…" className="input" />
-          </form>
-        )}
+        <ListFilters action="/dashboard/redemptions" params={searchParams} fields={filters} />
 
         <ListPager page={page} hasNext={redemptions.length>50} params={searchParams}/>
         <div className="card overflow-x-auto">
