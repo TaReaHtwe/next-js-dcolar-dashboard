@@ -1,3 +1,5 @@
+import CardHistory from '@/components/CardHistory';
+import { parsePageParam } from '@/lib/pagination';
 import { notFound, redirect } from 'next/navigation';
 import Topbar from '@/components/Topbar';
 import CardForm from '@/components/CardForm';
@@ -8,11 +10,11 @@ import { requireSessionUser } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CardDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+export default async function CardDetailPage({ params: paramsPromise, searchParams }: { searchParams:Promise<{page?:string}>; params: Promise<{ id: string }> }) {
   const params=await paramsPromise;
   const sessionUser = await requireSessionUser();
   const id = Number(params.id);
-  if (Number.isNaN(id)) notFound();
+  if (!Number.isInteger(id) || id<1 || id>2147483647) notFound();
 
   const card = await prisma.card.findUnique({ where: { id } });
   if (!card) notFound();
@@ -38,6 +40,7 @@ export default async function CardDetailPage({ params: paramsPromise }: { params
     <div>
       <Topbar title={card.cardId || `Card #${card.id}`} subtitle={`Owner: ${card.userId}`} />
       <div className="p-6 lg:p-8 max-w-2xl space-y-6">
+        <CardHistory cardId={id} tenant={card.tenantId} page={Math.max(1,Math.min(100000,parsePageParam((await searchParams).page)))}/>
         <CardForm
           action={updateCard.bind(null, id)}
           tenants={tenants}

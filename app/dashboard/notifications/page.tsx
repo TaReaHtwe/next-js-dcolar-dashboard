@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import ListPager from '@/components/ListPager';
+import { parsePageParam } from '@/lib/pagination';
+import { noticeTime } from '@/lib/notification-audience';
 import NotificationComposer from '@/components/NotificationComposer';
 import { historyAudience } from '@/lib/notification-audience';
 import Topbar from '@/components/Topbar';
@@ -7,11 +11,12 @@ import { requireAdmin } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({searchParams}:{searchParams:Promise<{page?:string}>}) {
   await requireAdmin();
+  const page=Math.max(1,Math.min(100000,parsePageParam((await searchParams).page)));
   const [templates, history, regionRows] = await Promise.all([
     prisma.notiTemplate.findMany({ where:{deleteFlag:0}, orderBy: { id: 'desc' }, take: 100 }),
-    prisma.noticeHistory.findMany({ orderBy: { id: 'desc' }, take: 100 }),
+    prisma.noticeHistory.findMany({ orderBy: { id: 'desc' }, take: 51, skip:(page-1)*50 }),
     prisma.user.findMany({where:{role:'client',deleteFlag:0,OR:[{isLock:false},{isLock:null}],region:{not:null}},select:{region:true},distinct:['region'],orderBy:{region:'asc'}}),
   ]);
 
@@ -53,7 +58,7 @@ export default async function NotificationsPage() {
                 )}
                 {templates.map((t) => (
                   <tr key={t.id}>
-                    <td className="font-medium text-ink-900">{t.templateName}</td>
+                    <td className="font-medium text-ink-900">{t.templateName}<div><Link className="text-stamp-600 underline" href={`/dashboard/notifications/template/${t.id}`}>View audience</Link></div></td>
                     <td className="text-ink-500">{truncate(t.templateBody, 50)}</td>
                     <td>{lastAudience.get(t.templateId) ?? 'No send history'}</td>
                     <td>{t.isPush ? '✓' : '—'}</td>
@@ -68,6 +73,7 @@ export default async function NotificationsPage() {
 
         <section>
           <h2 className="font-semibold text-ink-900 mb-3">Send history</h2>
+          <ListPager page={page} hasNext={history.length>50} params={{}}/>
           <div className="card overflow-x-auto">
             <table className="table-shell">
               <thead>
@@ -75,7 +81,7 @@ export default async function NotificationsPage() {
                   <th>Title</th>
                   <th>Content</th>
                   <th>Audience</th>
-                  <th>Notified</th>
+                  <th>Notified (Myanmar)</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,12 +92,12 @@ export default async function NotificationsPage() {
                     </td>
                   </tr>
                 )}
-                {history.map((h) => (
+                {history.slice(0,50).map((h) => (
                   <tr key={h.id.toString()}>
                     <td className="font-medium text-ink-900">{h.title || '—'}</td>
                     <td className="text-ink-500">{truncate(h.content, 50)}</td>
-                    <td>{historyAudience(h.userIds)}</td>
-                    <td className="text-ink-500">{fmtDateTime(h.notifiedDate)}</td>
+                    <td><Link className="text-stamp-600 underline" href={`/dashboard/notifications/history/${h.id}`}>{historyAudience(h.userIds)} · Details</Link></td>
+                    <td className="text-ink-500">{noticeTime(h.notifiedDate)}</td>
                   </tr>
                 ))}
               </tbody>

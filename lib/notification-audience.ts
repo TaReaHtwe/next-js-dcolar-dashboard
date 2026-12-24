@@ -20,7 +20,12 @@ export function notificationAudience(form:FormData) {
 // In persisted inbox history, an empty recipient list means a broadcast.
 // Filtered sends have already been resolved to individual account IDs.
 export function historyAudience(userIds: readonly string[] | null): string {
-  const count = userIds?.length ?? 0;
+  const count = new Set(userIds).size;
   if (!count) return 'Everyone';
   return count === 1 ? '1 recipient' : `${count} recipients`;
+}
+
+export function noticeTime(date:Date|null) {
+  if(!date)return '—';
+  return date.toLocaleString('en-GB',{timeZone:'Asia/Yangon',dateStyle:'medium',timeStyle:'short'});
 }

@@ -93,7 +93,7 @@ export default async function CardsPage({ searchParams: searchParamsPromise }: {
                     <td className="text-ink-500">{fmtDateTime(c.expireDate)}</td>
                     <td>
                       <Link href={`/dashboard/cards/${c.id}`} className="text-stamp-600 text-sm hover:underline">
-                        {isOwner ? 'Manage' : 'View'}
+                        {isOwner ? 'History & manage' : 'History'}
                       </Link>
                     </td>
                   </tr>

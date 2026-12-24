@@ -20,3 +20,9 @@ test('send history labels resolved audiences without exposing account IDs', () =
   assert.equal(historyAudience(['a']), '1 recipient');
   assert.equal(historyAudience(['a', 'b']), '2 recipients');
 });
+
+import { noticeTime } from '../lib/notification-audience';
+test('audience count matches distinct accounts and times use Myanmar dates',()=>{
+  assert.equal(historyAudience(['a','a']),'1 recipient');
+  assert.match(noticeTime(new Date('2026-12-22T18:30:00Z')),/23 Dec 2026.*01:00/);
+});
